@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="nl">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Weird Things in Gent — Teken</title>
+
+    <style>
+
+        /* =====================================
+           BASIS
+        ===================================== */
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+
+            /* niet scrollen */
+            overflow: hidden;
+        }
+
+        body {
+            background: #0808e8;
+            color: white;
+
+            font-family:
+                Georgia,
+                "Times New Roman",
+                serif;
+
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+
+        /* =====================================
+           TEKENBLAD
+        ===================================== */
+
+        #canvas {
+            position: fixed;
+            inset: 0;
+
+            width: 100%;
+            height: 100%;
+
+            z-index: 1;
+
+            cursor: crosshair;
+
+            /* op gsm: tekenen i.p.v. scrollen */
+            touch-action: none;
+        }
+
+
+        /* =====================================
+           TITEL
+        ===================================== */
+
+        .title {
+            position: fixed;
+
+            top: 30px;
+            left: 40px;
+
+            z-index: 10;
+
+            font-size:
+                clamp(
+                    34px,
+                    6vw,
+                    80px
+                );
+
+            line-height: .85;
+
+            letter-spacing: -4px;
+
+            font-weight: bold;
+
+            text-transform: lowercase;
+
+            pointer-events: none;
+        }
+
+
+        /* =====================================
+           WELKE FOTO TEKEN JE NU?
+        ===================================== */
+
+        .now {
+            position: fixed;
+
+            left: 40px;
+            top: 50%;
+
+            transform: translateY(-50%);
+
+            z-index: 10;
+
+            max-width: 220px;
+
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+
+            font-size: 11px;
+
+            letter-spacing: 2px;
+
+            pointer-events: none;
+
+            opacity: 0;
+
+            transition: opacity .4s ease;
+        }
+
+        .now.show {
+            opacity: 1;
+        }
+
+        .now strong {
+            display: block;
+
+            margin-top: 6px;
+
+            font-family:
+                Georgia,
+                serif;
+
+            font-size: 26px;
+
+            line-height: .95;
+
+            letter-spacing: -1px;
+        }
+
+
+        /* =====================================
+           GEREEDSCHAP (rechtsboven)
+        ===================================== */
+
+        .tools {
+            position: fixed;
+
+            top: 34px;
+            right: 40px;
+
+            z-index: 10;
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 10px;
+
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+
+            font-size: 11px;
+
+            letter-spacing: 2px;
+        }
+
+        .tools button {
+            background: none;
+
+            color: white;
+
+            border: 2px solid white;
+
+            font-family: inherit;
+            font-size: inherit;
+            letter-spacing: inherit;
+
+            cursor: pointer;
+
+            transition:
+                background .2s ease,
+                color .2s ease,
+                transform .2s ease;
+        }
+
+        .tools button:hover {
+            transform: rotate(-3deg);
+        }
+
+        /* penseel-diktes: rondjes */
+        .size {
+            border-radius: 50%;
+
+            display: flex;
+
+            align-items: center;
+            justify-content: center;
+        }
+
+        .size span {
+            display: block;
+
+            background: white;
+
+            border-radius: 50%;
+        }
+
+        .size.active {
+            background: white;
+        }
+
+        .size.active span {
+            background: #0808e8;
+        }
+
+        .clear {
+            padding: 9px 14px;
+        }
+
+        .clear:hover {
+            background: white;
+
+            color: #0808e8;
+        }
+
+
+        /* =====================================
+           HINT
+        ===================================== */
+
+        /* rondje dat de penseelgrootte toont bij scrollen */
+        .preview {
+            position: fixed;
+
+            left: 0;
+            top: 0;
+
+            z-index: 8;
+
+            border: 2px solid white;
+            border-radius: 50%;
+
+            transform: translate(-50%, -50%);
+
+            pointer-events: none;
+
+            opacity: 0;
+
+            transition: opacity .3s ease;
+        }
+
+        .preview.show {
+            opacity: 1;
+        }
+
+        .hint {
+            position: fixed;
+
+            left: 50%;
+            top: 50%;
+
+            transform: translate(-50%, -50%);
+
+            z-index: 5;
+
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+
+            font-size: 13px;
+
+            letter-spacing: 2px;
+
+            text-align: center;
+
+            opacity: .85;
+
+            pointer-events: none;
+
+            transition: opacity .6s ease;
+        }
+
+        .hint.hidden {
+            opacity: 0;
+        }
+
+
+        /* =====================================
+           NAVIGATIE ONDERAAN
+        ===================================== */
+
+        .back {
+            position: fixed;
+
+            left: 40px;
+            bottom: 35px;
+
+            z-index: 10;
+
+            color: white;
+
+            text-decoration: none;
+
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+
+            font-size: 12px;
+
+            letter-spacing: 1px;
+        }
+
+        .editions {
+            position: fixed;
+
+            right: 40px;
+            bottom: 35px;
+
+            z-index: 10;
+
+            display: flex;
+
+            gap: 22px;
+
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+
+            font-size: 12px;
+
+            letter-spacing: 1px;
+        }
+
+        .editions a {
+            color: white;
+
+            text-decoration: none;
+
+            opacity: .65;
+
+            padding-bottom: 2px;
+
+            border-bottom: 1px solid transparent;
+
+            transition:
+                opacity .2s ease,
+                transform .2s ease;
+        }
+
+        .editions a:hover {
+            opacity: 1;
+
+            transform:
+                translateY(-2px)
+                rotate(-2deg);
+        }
+
+        /* de pagina waar je nu bent */
+        .editions a.active {
+            opacity: 1;
+
+            border-bottom-color: white;
+        }
+
+
+        /* =====================================
+           RAND
+        ===================================== */
+
+        .border {
+            position: fixed;
+
+            inset: 8px;
+
+            border:
+                2px solid
+                rgba(255,255,255,.25);
+
+            pointer-events: none;
+
+            z-index: 50;
+        }
+
+
+        /* =====================================
+           GSM
+        ===================================== */
+
+        @media (max-width: 700px) {
+
+            .title {
+                top: 22px;
+                left: 22px;
+
+                letter-spacing: -2px;
+            }
+
+            .tools {
+                top: auto;
+                bottom: 55px;
+
+                right: 22px;
+            }
+
+            .now {
+                top: auto;
+                bottom: 105px;
+
+                left: 22px;
+
+                transform: none;
+            }
+
+            .now strong {
+                font-size: 18px;
+            }
+
+            .back {
+                left: 22px;
+                bottom: 22px;
+            }
+
+            .editions {
+                right: 22px;
+                bottom: 22px;
+
+                gap: 10px;
+
+                font-size: 10px;
+            }
+
+        }
+
+        /* =====================================
+           MENU OP GSM: mag op 2 regels
+        ===================================== */
+
+        @media (max-width: 700px) {
+
+            .editions {
+                flex-wrap: wrap;
+
+                justify-content: flex-end;
+
+                row-gap: 4px;
+
+                max-width: calc(100% - 100px);
+            }
+
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+    <!-- TEKENBLAD -->
+
+    <canvas id="canvas"></canvas>
+
+
+    <!-- TITEL -->
+
+
+
+    <!-- WELKE FOTO -->
+
+    <p class="now" id="now">
+        JE TEKENT MET
+        <strong id="nowTitle"></strong>
+    </p>
+
+
+    <!-- GEREEDSCHAP -->
+
+    <div class="tools">
+
+        <button class="size" data-size="25" style="width:30px;height:30px">
+            <span style="width:6px;height:6px"></span>
+        </button>
+
+        <button class="size active" data-size="60" style="width:38px;height:38px">
+            <span style="width:12px;height:12px"></span>
+        </button>
+
+        <button class="size" data-size="120" style="width:46px;height:46px">
+            <span style="width:20px;height:20px"></span>
+        </button>
+
+        <button class="clear" id="clear">
+            WISSEN
+        </button>
+
+    </div>
+
+
+    <!-- HINT -->
+
+    <!-- rondje dat even de penseelgrootte toont -->
+    <div class="preview" id="preview"></div>
+
+
+    <p class="hint" id="hint">
+        teken iets — elke lijn is een ander raar ding
+    </p>
+
+
+    <!-- NAVIGATIE -->
+
+    <a href="index.html" class="back">
+        ← back
+    </a>
+
+    <nav class="editions">
+        <a href="rare-dingen.html">kaart</a>
+        <a href="editie-4.html">in the dark</a>
+        <a href="blind-ranking.html">blind ranking</a>
+        <a href="teken.html" class="active">teken</a>
+        <a href="parcours.html">parcours</a>
+        <a href="typ.html">typ</a>
+        <a href="handen.html">handen</a>
+        <a href="tijd.html">tijd</a>
+    </nav>
+
+
+    <div class="border"></div>
+
+
+
+    <script>
+
+        /* =====================================
+           DE RARE DINGEN
+
+           Nieuwe foto? Voeg hier een regel toe.
+        ===================================== */
+
+        const finds = [
+            { title: "De robotpoetser",           image: "images/robot-kruidvat.jpg" },
+            { title: "Een heel brood",            image: "images/brood-sint-pieters.jpg" },
+            { title: "De halve fiets",            image: "images/fiets-oude-houtlei.jpg" },
+            { title: "Taartje op de vensterbank", image: "images/alexianenplein-1.jpg" },
+            { title: "Het oranje kegeltje",       image: "images/alexianenplein-2.jpg" },
+            { title: "De slijmvoet",              image: "images/slijmvoet-uz.jpg" },
+            { title: "De ingepakte vuilbak",      image: "images/vuilbak-voskenslaan.jpg" },
+            { title: "Het verloren kussen",       image: "images/groen-ding-rabot.jpg" },
+            { title: "Het handje",                image: "images/handje-ledeberg.jpg" },
+            { title: "De camionette met benen",   image: "images/camionette-benen.jpg" },
+            { title: "Vrouw met een bord",        image: "images/vrouw-bord-uz.jpg" },
+            { title: "De verlaten tractor",       image: "images/tractor-uz.jpg" },
+            { title: "Onder de brug",             image: "images/brug-ledeberg.jpg" },
+            { title: "Het platgetrapte broodje",  image: "images/broodje-rabot.jpg" },
+            { title: "De gebroken spiegel",       image: "images/spiegel-vlasmarkt.jpg" },
+            { title: "Eettafel op de stoep",      image: "images/eettafel-stalhof.jpg" },
+            { title: "Reuzenberen op de bus",     image: "images/beren-bus.jpg" },
+            { title: "De hond aan de kassa",      image: "images/hond-kermis.jpg" },
+            { title: "De zilveren discoman",      image: "images/discobal-overpoort.jpg" }
+        ];
+
+
+        const canvas   = document.getElementById("canvas");
+        const ctx      = canvas.getContext("2d");
+
+        const now      = document.getElementById("now");
+        const nowTitle = document.getElementById("nowTitle");
+        const hint     = document.getElementById("hint");
+
+
+        /* =====================================
+           FOTO'S INLADEN
+        ===================================== */
+
+        finds.forEach(function(find) {
+            find.img = new Image();
+            find.img.src = find.image;
+        });
+
+
+        /* =====================================
+           TEKENBLAD OP SCHERMGROOTTE
+
+           Bij het vergroten of verkleinen van
+           het venster blijft je tekening staan.
+        ===================================== */
+
+        function resize() {
+
+            const ratio = window.devicePixelRatio || 1;
+
+            /* oude tekening even bewaren */
+            const old = document.createElement("canvas");
+            old.width = canvas.width;
+            old.height = canvas.height;
+
+            if (canvas.width > 0) {
+                old.getContext("2d").drawImage(canvas, 0, 0);
+            }
+
+            canvas.width = window.innerWidth * ratio;
+            canvas.height = window.innerHeight * ratio;
+
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+            if (old.width > 0) {
+                ctx.drawImage(old, 0, 0);
+            }
+
+            ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+        }
+
+        resize();
+
+        window.addEventListener("resize", resize);
+
+
+        /* =====================================
+           EEN FOTO ALS "VERF"
+
+           De foto wordt over het hele scherm
+           gelegd. Waar je tekent, zie je dat
+           stukje van de foto.
+        ===================================== */
+
+        function makePaint(find) {
+
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+
+            const layer = document.createElement("canvas");
+            layer.width = w;
+            layer.height = h;
+
+            const lctx = layer.getContext("2d");
+
+            const img = find.img;
+
+            if (img.complete && img.naturalWidth > 0) {
+
+                /* foto schermvullend ("cover") */
+                const scale = Math.max(
+                    w / img.naturalWidth,
+                    h / img.naturalHeight
+                );
+
+                const iw = img.naturalWidth * scale;
+                const ih = img.naturalHeight * scale;
+
+                lctx.drawImage(
+                    img,
+                    (w - iw) / 2,
+                    (h - ih) / 2,
+                    iw,
+                    ih
+                );
+
+            } else {
+
+                /* foto nog niet geladen: wit tekenen */
+                lctx.fillStyle = "white";
+                lctx.fillRect(0, 0, w, h);
+
+            }
+
+            return ctx.createPattern(layer, "no-repeat");
+
+        }
+
+
+        /* =====================================
+           WILLEKEURIGE FOTO KIEZEN
+           (nooit twee keer dezelfde na elkaar)
+        ===================================== */
+
+        let lastIndex = -1;
+
+        function randomFind() {
+
+            let index;
+
+            do {
+                index = Math.floor(Math.random() * finds.length);
+            } while (index === lastIndex && finds.length > 1);
+
+            lastIndex = index;
+
+            return finds[index];
+
+        }
+
+
+        /* =====================================
+           PENSEEL
+        ===================================== */
+
+        let brushSize = 60;
+
+        document.querySelectorAll(".size").forEach(function(button) {
+
+            button.addEventListener("click", function() {
+
+                document
+                    .querySelectorAll(".size")
+                    .forEach(function(b) {
+                        b.classList.remove("active");
+                    });
+
+                button.classList.add("active");
+
+                brushSize = Number(button.dataset.size);
+
+            });
+
+        });
+
+
+        /* =====================================
+           SCROLLEN = PENSEEL GROTER / KLEINER
+
+           Naar boven scrollen = groter,
+           naar beneden = kleiner.
+           Werkt ook terwijl je aan het tekenen bent.
+        ===================================== */
+
+        const SMALLEST_BRUSH = 5;
+        const BIGGEST_BRUSH = 250;
+
+        const preview = document.getElementById("preview");
+
+        let mouseX = window.innerWidth / 2;
+        let mouseY = window.innerHeight / 2;
+        let previewTimer = null;
+
+        window.addEventListener("pointermove", function(event) {
+            mouseX = event.clientX;
+            mouseY = event.clientY;
+        });
+
+        window.addEventListener(
+            "wheel",
+            function(event) {
+
+                event.preventDefault();
+
+                brushSize = Math.max(
+                    SMALLEST_BRUSH,
+                    Math.min(BIGGEST_BRUSH, brushSize - event.deltaY * .15)
+                );
+
+                /* al aan het tekenen? lijn wordt meteen dikker of dunner */
+                ctx.lineWidth = brushSize;
+
+                /* knoppen: alleen oplichten als de grootte klopt */
+                document.querySelectorAll(".size").forEach(function(b) {
+                    b.classList.toggle(
+                        "active",
+                        Math.abs(Number(b.dataset.size) - brushSize) < 3
+                    );
+                });
+
+                /* even een rondje tonen met de nieuwe grootte */
+                preview.style.left = mouseX + "px";
+                preview.style.top = mouseY + "px";
+                preview.style.width = brushSize + "px";
+                preview.style.height = brushSize + "px";
+                preview.classList.add("show");
+
+                clearTimeout(previewTimer);
+                previewTimer = setTimeout(function() {
+                    preview.classList.remove("show");
+                }, 600);
+
+            },
+            { passive: false }
+        );
+
+
+        /* wissen */
+
+        document
+            .getElementById("clear")
+            .addEventListener("click", function() {
+
+                ctx.clearRect(
+                    0,
+                    0,
+                    window.innerWidth,
+                    window.innerHeight
+                );
+
+                now.classList.remove("show");
+                hint.classList.remove("hidden");
+
+            });
+
+
+        /* =====================================
+           TEKENEN
+
+           Elke nieuwe lijn = een nieuwe
+           willekeurige foto.
+        ===================================== */
+
+        let drawing = false;
+        let lastX = 0;
+        let lastY = 0;
+
+        canvas.addEventListener("pointerdown", function(event) {
+
+            drawing = true;
+
+            canvas.setPointerCapture(event.pointerId);
+
+            const find = randomFind();
+
+            ctx.strokeStyle = makePaint(find);
+            ctx.lineWidth = brushSize;
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+
+            nowTitle.textContent = find.title;
+            now.classList.add("show");
+
+            hint.classList.add("hidden");
+
+            lastX = event.clientX;
+            lastY = event.clientY;
+
+            /* ook een stip als je alleen klikt */
+            ctx.beginPath();
+            ctx.moveTo(lastX, lastY);
+            ctx.lineTo(lastX + .1, lastY + .1);
+            ctx.stroke();
+
+        });
+
+        canvas.addEventListener("pointermove", function(event) {
+
+            if (!drawing) {
+                return;
+            }
+
+            ctx.beginPath();
+            ctx.moveTo(lastX, lastY);
+            ctx.lineTo(event.clientX, event.clientY);
+            ctx.stroke();
+
+            lastX = event.clientX;
+            lastY = event.clientY;
+
+        });
+
+        function stop() {
+            drawing = false;
+        }
+
+        canvas.addEventListener("pointerup", stop);
+        canvas.addEventListener("pointercancel", stop);
+
+    </script>
+
+</body>
+
+</html>
