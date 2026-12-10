@@ -1,0 +1,1580 @@
+
+<!DOCTYPE html>
+<html lang="nl">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Weird Things in Gent — Places</title>
+
+    <!-- LEAFLET -->
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+
+    <style>
+
+        /* =====================================
+           BASIS
+        ===================================== */
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+
+            /* niet scrollen: alles past op één scherm */
+            overflow: hidden;
+        }
+
+        body {
+            background: #0808e8;
+            color: white;
+
+            font-family:
+                Georgia,
+                "Times New Roman",
+                serif;
+
+            overflow-x: hidden;
+        }
+
+
+        /* =====================================
+           PAGINA
+        ===================================== */
+
+        .page {
+            height: 100vh;
+            position: relative;
+            padding: 40px 50px 30px;
+
+            /* titel, intro, kaart en navigatie onder elkaar;
+               de kaart vult de overgebleven ruimte */
+            display: flex;
+            flex-direction: column;
+        }
+
+
+        /* =====================================
+           WITTE VLAKKEN
+        ===================================== */
+
+        .floating-shapes {
+            position: fixed;
+            inset: 0;
+
+            z-index: 0;
+
+            pointer-events: none;
+        }
+
+        .shape {
+            position: absolute;
+
+            background: white;
+
+            width: 120px;
+            height: 180px;
+
+            transition:
+                transform 1s cubic-bezier(.2,.8,.2,1);
+        }
+
+        .shape:nth-child(1) {
+            left: 5%;
+            top: 8%;
+
+            transform:
+                rotate(-18deg);
+        }
+
+        .shape:nth-child(2) {
+            right: 6%;
+            top: 12%;
+
+            width: 140px;
+            height: 200px;
+
+            transform:
+                rotate(15deg);
+        }
+
+        .shape:nth-child(3) {
+            left: 10%;
+            bottom: 5%;
+
+            width: 130px;
+            height: 170px;
+
+            transform:
+                rotate(20deg);
+        }
+
+        .shape:nth-child(4) {
+            right: 8%;
+            bottom: 8%;
+
+            width: 120px;
+            height: 180px;
+
+            transform:
+                rotate(-15deg);
+        }
+
+
+        /* =====================================
+           RAND
+        ===================================== */
+
+        .border {
+            position: fixed;
+
+            inset: 8px;
+
+            border:
+                2px solid
+                rgba(255,255,255,.25);
+
+            pointer-events: none;
+
+            z-index: 50;
+        }
+
+
+        /* =====================================
+           HEADER
+        ===================================== */
+
+        .header {
+            position: relative;
+
+            z-index: 10;
+
+            display: flex;
+
+            justify-content: space-between;
+            align-items: flex-start;
+
+            margin-bottom: 45px;
+        }
+
+        .logo {
+            color: white;
+
+            text-decoration: none;
+
+            font-size: 18px;
+
+            letter-spacing: -1px;
+
+            transition:
+                transform .3s ease;
+        }
+
+        .logo:hover {
+            transform:
+                rotate(-2deg)
+                scale(1.05);
+        }
+
+
+        /* =====================================
+           TITEL
+        ===================================== */
+
+        .title {
+            position: relative;
+
+            z-index: 5;
+
+            font-size:
+                clamp(
+                    45px,
+                    min(8vw, 11vh),
+                    110px
+                );
+
+            line-height: .82;
+
+            letter-spacing: -6px;
+
+            font-weight: bold;
+
+            text-transform: lowercase;
+
+            margin-bottom: 20px;
+
+            max-width: 900px;
+        }
+
+        .title span {
+            display: inline-block;
+
+            transition:
+                transform .4s ease,
+                font-family .3s ease,
+                font-style .3s ease,
+                font-weight .3s ease;
+        }
+
+        .title .weird:hover {
+            font-family:
+                "Times New Roman",
+                serif;
+
+            font-style: italic;
+
+            font-weight: 400;
+
+            transform:
+                rotate(-3deg)
+                scale(1.04);
+        }
+
+        .title .places:hover {
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+
+            font-weight: 900;
+
+            letter-spacing: -8px;
+
+            transform:
+                rotate(2deg)
+                scale(1.04);
+        }
+
+        .title .gent:hover {
+            font-style: italic;
+
+            font-weight: 400;
+
+            letter-spacing: 3px;
+
+            transform:
+                scale(1.04);
+        }
+
+
+        /* =====================================
+           INTRO
+        ===================================== */
+
+        .intro {
+            position: relative;
+
+            z-index: 5;
+
+            max-width: 600px;
+
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+
+            font-size: 14px;
+
+            line-height: 1.5;
+
+            margin-bottom: 20px;
+
+            opacity: .9;
+        }
+
+
+        /* =====================================
+           MAIN CONTENT
+        ===================================== */
+
+        .content {
+            position: relative;
+
+            z-index: 5;
+
+            display: grid;
+
+            grid-template-columns:
+                minmax(0, 1.6fr)
+                minmax(300px, .8fr);
+
+            gap: 25px;
+
+            /* neemt alle ruimte die over is */
+            flex: 1;
+            min-height: 0;
+        }
+
+
+        /* =====================================
+           KAART
+        ===================================== */
+
+        .map-wrapper {
+            position: relative;
+
+            height: 100%;
+
+            background: white;
+
+            border: 3px solid white;
+
+            overflow: hidden;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+
+
+        /* =====================================
+           LEAFLET AANPASSEN
+        ===================================== */
+
+        .leaflet-control-zoom {
+            border: none !important;
+        }
+
+        .leaflet-control-zoom a {
+            background: #0808e8 !important;
+
+            color: white !important;
+
+            border: 1px solid white !important;
+
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+        }
+
+        .leaflet-control-attribution {
+            background: rgba(255,255,255,.85) !important;
+
+            color: #0808e8 !important;
+
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+
+            font-size: 9px;
+        }
+
+        .leaflet-control-attribution a {
+            color: #0808e8 !important;
+        }
+
+
+        /* =====================================
+           CUSTOM MARKER
+        ===================================== */
+
+        .custom-marker {
+            width: 25px;
+            height: 25px;
+
+            background: #0808e8;
+
+            border:
+                3px solid white;
+
+            border-radius: 50%;
+
+            box-shadow:
+                0 0 0 2px #0808e8;
+
+            transition:
+                transform .2s ease;
+        }
+
+        .custom-marker:hover {
+            transform:
+                scale(1.3);
+        }
+
+
+        /* =====================================
+           INFO PANEL
+        ===================================== */
+
+        .info-panel {
+            background: white;
+
+            color: #0808e8;
+
+            height: 100%;
+            min-height: 0;
+
+            padding: 30px 30px 40px;
+
+            position: relative;
+
+            overflow: hidden;
+
+            /* foto krimpt mee zodat alles in het vak past */
+            display: flex;
+            flex-direction: column;
+        }
+
+        .info-number {
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+
+            font-size: 12px;
+
+            letter-spacing: 2px;
+
+            margin-bottom: 20px;
+
+            opacity: .7;
+        }
+
+        .info-title {
+            font-size: 42px;
+
+            line-height: .9;
+
+            letter-spacing: -2px;
+
+            margin-bottom: 25px;
+
+            font-weight: bold;
+        }
+
+        .info-image {
+            width: 100%;
+
+            flex: 1;
+            min-height: 60px;
+
+            /* hele foto tonen, niets afsnijden */
+            object-fit: contain;
+
+            display: block;
+
+            margin-bottom: 25px;
+
+            background: transparent;
+        }
+
+        .info-description {
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+
+            font-size: 14px;
+
+            line-height: 1.55;
+        }
+
+        .info-coordinates {
+            position: absolute;
+
+            bottom: 20px;
+            left: 30px;
+
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+
+            font-size: 9px;
+
+            letter-spacing: 1px;
+
+            opacity: .6;
+        }
+
+
+        /* =====================================
+           START INFO
+        ===================================== */
+
+        .empty-state {
+            height: 100%;
+
+            display: flex;
+
+            align-items: center;
+            justify-content: center;
+
+            text-align: center;
+        }
+
+        .empty-state-content {
+            max-width: 250px;
+        }
+
+        .empty-state h2 {
+            font-size: 38px;
+
+            line-height: .9;
+
+            letter-spacing: -2px;
+
+            margin-bottom: 20px;
+        }
+
+        .empty-state p {
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+
+            font-size: 13px;
+
+            line-height: 1.5;
+        }
+
+
+        /* =====================================
+           ONDERSTE NAVIGATIE
+        ===================================== */
+
+        .bottom-nav {
+            position: relative;
+
+            z-index: 5;
+
+            display: flex;
+
+            justify-content: space-between;
+
+            align-items: center;
+
+            margin-top: 25px;
+
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+
+            font-size: 12px;
+
+            letter-spacing: 1px;
+        }
+
+        .back {
+            color: white;
+
+            text-decoration: none;
+
+            transition:
+                transform .3s ease;
+        }
+
+        .back:hover {
+            transform:
+                translateX(-5px);
+        }
+
+
+        /* =====================================
+           EDITIES MENU
+           links naar de andere pagina's
+        ===================================== */
+
+        .editions {
+            display: flex;
+
+            gap: 22px;
+        }
+
+        .editions a {
+            color: white;
+
+            text-decoration: none;
+
+            opacity: .65;
+
+            padding-bottom: 2px;
+
+            border-bottom: 1px solid transparent;
+
+            transition:
+                opacity .2s ease,
+                transform .2s ease;
+        }
+
+        .editions a:hover {
+            opacity: 1;
+
+            transform:
+                translateY(-2px)
+                rotate(-2deg);
+        }
+
+        /* de pagina waar je nu bent */
+        .editions a.active {
+            opacity: 1;
+
+            border-bottom-color: white;
+        }
+
+        @media (max-width: 600px) {
+
+            .editions {
+                gap: 12px;
+            }
+
+            .editions a {
+                font-size: 10px;
+            }
+
+            .bottom-nav .count {
+                display: none;
+            }
+
+        }
+
+        .count {
+            opacity: .7;
+        }
+
+
+        /* =====================================
+           POPUP
+        ===================================== */
+
+        .leaflet-popup-content-wrapper {
+            border-radius: 0;
+
+            background: white;
+
+            color: #0808e8;
+
+            box-shadow:
+                5px 5px 0 #0808e8;
+        }
+
+        .leaflet-popup-tip {
+            background: white;
+        }
+
+        .popup {
+            min-width: 180px;
+        }
+
+        .popup-title {
+            font-family:
+                Georgia,
+                serif;
+
+            font-size: 20px;
+
+            line-height: 1;
+
+            margin-bottom: 8px;
+        }
+
+        .popup-text {
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+
+            font-size: 11px;
+
+            line-height: 1.4;
+        }
+
+
+        /* =====================================
+           MOBIEL
+        ===================================== */
+
+        @media (max-width: 900px) {
+
+            .page {
+                padding: 30px;
+            }
+
+            /* kaart boven, info onder: elk de helft */
+            .content {
+                grid-template-columns: 1fr;
+                grid-template-rows: 1fr 1fr;
+                gap: 15px;
+            }
+
+        }
+
+
+        @media (max-width: 600px) {
+
+            .page {
+                padding: 25px;
+            }
+
+            .title {
+                font-size: 16vw;
+
+                letter-spacing: -4px;
+            }
+
+            .intro {
+                font-size: 12px;
+                margin-bottom: 12px;
+            }
+
+            .info-panel {
+                padding: 18px 18px 30px;
+            }
+
+            .info-number {
+                margin-bottom: 8px;
+            }
+
+            .info-title {
+                font-size: 26px;
+                margin-bottom: 10px;
+            }
+
+            .info-image {
+                margin-bottom: 10px;
+            }
+
+            .info-description {
+                font-size: 12px;
+            }
+
+            .shape {
+                width: 70px !important;
+                height: 110px !important;
+            }
+
+        }
+
+        /* =====================================
+           MENU OP GSM: mag op 2 regels
+        ===================================== */
+
+        @media (max-width: 700px) {
+
+            .editions {
+                flex-wrap: wrap;
+
+                justify-content: flex-end;
+
+                row-gap: 4px;
+
+                max-width: calc(100% - 100px);
+            }
+
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+    <!-- =====================================
+         WITTE VLAKKEN
+    ====================================== -->
+
+  
+
+    <!-- =====================================
+         PAGINA
+    ====================================== -->
+
+    <main class="page">
+
+
+        <!-- =====================================
+             TITEL
+        ====================================== -->
+
+
+
+        <!-- =====================================
+             INTRO
+        ====================================== -->
+
+        <p class="intro">
+
+            A collection of strange, unexpected
+            and slightly weird places in Gent.
+            Explore the map and click on a marker
+            to discover the story behind each place.
+
+        </p>
+
+
+        <!-- =====================================
+             KAART + INFO
+        ====================================== -->
+
+        <section class="content">
+
+
+            <!-- KAART -->
+
+            <div class="map-wrapper">
+
+                <div id="map"></div>
+
+            </div>
+
+
+            <!-- INFO -->
+
+            <aside
+                class="info-panel"
+                id="infoPanel"
+            >
+
+                <div class="empty-state">
+
+                    <div class="empty-state-content">
+
+                        <h2>
+                            click<br>
+                            a place
+                        </h2>
+
+                        <p>
+                            Choose one of the markers
+                            on the map to discover
+                            something weird about Gent.
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </aside>
+
+
+        </section>
+
+
+        <!-- =====================================
+             NAVIGATIE
+        ====================================== -->
+
+        <div class="bottom-nav">
+
+            <a
+                href="../home/index.html"
+                class="back"
+            >
+                ← back
+            </a>
+
+            <!-- naar de andere edities -->
+            <nav class="editions">
+                <a href="rare-dingen.html" class="active">kaart</a>
+                <a href="editie-4.html">in the dark</a>
+                <a href="blind-ranking.html">blind ranking</a>
+                <a href="teken.html">teken</a>
+                <a href="parcours.html">parcours</a>
+                <a href="typ.html">typ</a>
+                <a href="handen.html">handen</a>
+                <a href="tijd.html">tijd</a>
+            </nav>
+
+            <span class="count">
+                click the dots
+            </span>
+
+        </div>
+
+
+    </main>
+
+
+    <!-- LEAFLET -->
+
+    <script
+        src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    ></script>
+
+
+    <script>
+
+        /* =====================================
+           PLAATSEN
+           
+           HIER KAN JE JE EIGEN FOTO'S
+           EN VERHALEN TOEVOEGEN.
+        ===================================== */
+
+        const places = [
+
+            {
+                id: 1,
+
+                title: "De robotpoetser",
+
+                lat: 51.0517,
+
+                lng: 3.7214,
+
+                image:
+                    "../assets/images/robot-kruidvat.jpg",
+
+                description:
+                    "In de Kruidvat in de Veldstraat rijdt een robot rond die de vloer poetst. Tussen de tandpasta en de haarlak zoeft hij gewoon langs de klanten, alsof hij er ook aan het shoppen is."
+
+            },
+
+
+            {
+                id: 2,
+
+                title: "Een heel brood",
+
+                lat: 51.0356,
+
+                lng: 3.7107,
+
+                image:
+                    "../assets/images/brood-sint-pieters.jpg",
+
+                description:
+                    "Op het station Gent-Sint-Pieters ligt een volledig gesneden brood netjes op een bankje, op zijn papiertje. Wie laat er nu een heel brood achter? En waarom zo mooi verzorgd?"
+
+            },
+
+
+            {
+                id: 3,
+
+                title: "De halve fiets",
+
+                lat: 51.0503,
+
+                lng: 3.7166,
+
+                image:
+                    "../assets/images/fiets-oude-houtlei.jpg",
+
+                description:
+                    "In de Oude Houtlei, vlakbij Jan van Gent, staat een fiets nog keurig vast aan het rek. Alleen zijn de wielen, het zadel en de achterkant weg. Het slot heeft zijn werk gedaan, de rest is vertrokken."
+
+            },
+
+
+            {
+                id: 4,
+
+                title: "Taartje op de vensterbank",
+
+                lat: 51.0522,
+
+                lng: 3.7171,
+
+                image:
+                    "../assets/images/alexianenplein-1.jpg",
+
+                description:
+                    "Vlakbij LUCA aan het Alexianenplein staat een ongeopend fruittaartje op een vensterbank, nog in zijn doosje. Vergeten, achtergelaten of een cadeautje voor een voorbijganger?"
+
+            },
+
+
+            {
+                id: 5,
+
+                title: "Het oranje kegeltje",
+
+                lat: 51.0522,
+
+                lng: 3.7177,
+
+                image:
+                    "../assets/images/alexianenplein-2.jpg",
+
+                description:
+                    "Een paar ramen verder in dezelfde straat staat een oranje kegeltje op de vensterbank, met een verfrommeld stuk zilverpapier erop. Het lijkt wel een klein beeldje dat iemand daar bewust heeft neergezet."
+
+            },
+
+
+            {
+                id: 6,
+
+                title: "De slijmvoet",
+
+                lat: 51.0228,
+
+                lng: 3.7262,
+
+                image:
+                    "../assets/images/slijmvoet-uz.jpg",
+
+                description:
+                    "Aan de tramhalte van het UZ ligt een glanzende, bruine vlek op de stoeptegels in de vorm van een voetafdruk. Alsof er iets slijmerigs uit de tram is gestapt en gewoon verder is gewandeld."
+
+            },
+
+
+            {
+                id: 7,
+
+                title: "De ingepakte vuilbak",
+
+                lat: 51.0318,
+
+                lng: 3.7062,
+
+                image:
+                    "../assets/images/vuilbak-voskenslaan.jpg",
+
+                description:
+                    "In de Voskenslaan, tegenover de Okay, staat een vuilbak helemaal ingepakt in vuilniszakken en rood-wit lint. Als een mummie tussen twee paaltjes, midden op een parkeerplaats. Wat moest er hier zo dringend worden afgezet?"
+
+            },
+
+
+            {
+                id: 8,
+
+                title: "Het verloren kussen",
+
+                lat: 51.0628,
+
+                lng: 3.7118,
+
+                image:
+                    "../assets/images/groen-ding-rabot.jpg",
+
+                description:
+                    "Aan het Rabot ligt midden op de weg, op de witte strepen, een groen ding met reflecterende banden. Het lijkt van een paaltje of een machine te komen. Van waar het kwam en waar de rest is, weet niemand."
+
+            },
+
+
+            {
+                id: 9,
+
+                title: "Het handje",
+
+                lat: 51.0372,
+
+                lng: 3.7417,
+
+                image:
+                    "../assets/images/handje-ledeberg.jpg",
+
+                description:
+                    "In Ledeberg, vlakbij de tram, ligt een piepklein poppenhandje op de grond onder een auto. Het steekt zijn vingers uit alsof het iemand roept."
+
+            },
+
+
+            {
+                id: 10,
+
+                title: "De camionette met benen",
+
+                lat: 51.0343,
+
+                lng: 3.7062,
+
+                image:
+                    "../assets/images/camionette-benen.jpg",
+
+                description:
+                    "Achter het station staat een camionette met op de deur een sticker van twee benen in een bloemetjesshort en stevige schoenen. Van ver lijkt het alsof er iemand uit het raam hangt."
+
+            },
+
+
+            {
+                id: 11,
+
+                title: "Vrouw met een bord",
+
+                lat: 51.0240,
+
+                lng: 3.7288,
+
+                image:
+                    "../assets/images/vrouw-bord-uz.jpg",
+
+                description:
+                    "'s Avonds laat op het terrein van het UZ wandelt een vrouw rustig over het pad met een bord en een vork in haar hand. Waar ze vandaan kwam en waar ze naartoe ging met haar eten, blijft een raadsel."
+
+            },
+
+
+            {
+                id: 12,
+
+                title: "De verlaten tractor",
+
+                lat: 51.0200,
+
+                lng: 3.7228,
+
+                image:
+                    "../assets/images/tractor-uz.jpg",
+
+                description:
+                    "Achter het UZ, aan Kermaiekstraat 80, staat een groene speelgoedtractor tussen de struiken geparkeerd. Alsof een kind hem daar heeft achtergelaten en nooit meer is teruggekomen."
+
+            },
+
+
+            {
+                id: 13,
+
+                title: "Onder de brug",
+
+                lat: 51.0328,
+
+                lng: 3.7425,
+
+                image:
+                    "../assets/images/brug-ledeberg.jpg",
+
+                description:
+                    "In Ledeberg, bij de Frans De Mildreef, onder een brug waar treinen en auto's over razen, ligt een verlaten plek. Daar klimt iemand met een step de schuine betonnen helling op, langs de buizen. Waarheen? Geen idee."
+
+            },
+
+
+            {
+                id: 14,
+
+                title: "Het platgetrapte broodje",
+
+                lat: 51.0662,
+
+                lng: 3.7052,
+
+                image:
+                    "../assets/images/broodje-rabot.jpg",
+
+                description:
+                    "Iets voorbij het Rabot ligt een broodje op de stoep, helemaal platgetrapt. Je ziet nog de afdruk van de schoenzool erin staan."
+
+            },
+
+
+            {
+                id: 15,
+
+                title: "De gebroken spiegel",
+
+                lat: 51.0558,
+
+                lng: 3.7282,
+
+                image:
+                    "../assets/images/spiegel-vlasmarkt.jpg",
+
+                description:
+                    "In een café op de Vlasmarkt hangt een spiegel die helemaal gebarsten is, als een spinnenweb. Wie erin kijkt, ziet zichzelf in tientallen stukjes."
+
+            },
+
+
+            {
+                id: 16,
+
+                title: "Eettafel op de stoep",
+
+                lat: 51.0394,
+
+                lng: 3.7275,
+
+                image:
+                    "../assets/images/eettafel-stalhof.jpg",
+
+                description:
+                    "In de straat tussen Home Vermeylen en Home Fabiola staat een complete eettafel met zes stoelen op de stoep, gewoon naast de fietsen. Klaar voor een etentje, maar er komt niemand aan tafel."
+
+            },
+
+
+            {
+                id: 17,
+
+                title: "Reuzenberen op de bus",
+
+                lat: 51.0300,
+
+                lng: 3.7210,
+
+                image:
+                    "../assets/images/beren-bus.jpg",
+
+                description:
+                    "Op bus A5, ergens tussen de Overpoort en Nieuw Gent, reist iemand met twee enorme knuffelberen in plastic. Ze nemen samen een hele zitplaats in, en hij houdt er een liefdevol vast."
+
+            },
+
+
+            {
+                id: 18,
+
+                title: "De hond aan de kassa",
+
+                lat: 51.0427,
+
+                lng: 3.7262,
+
+                image:
+                    "../assets/images/hond-kermis.jpg",
+
+                description:
+                    "Op de kermis op het Sint-Pietersplein zit in het kassahokje van de Walking Dead-attractie geen mens, maar een hondje. Hij kijkt je streng aan alsof hij je ticket wil zien."
+
+            },
+
+
+            {
+                id: 19,
+
+                title: "De zilveren discoman",
+
+                lat: 51.0396,
+
+                lng: 3.7259,
+
+                image:
+                    "../assets/images/discobal-overpoort.jpg",
+
+                description:
+                    "'s Nachts in de Overpoort wandelt iemand in een glimmend zilveren pak voorbij, met een discobal in de hand en een grote koffer op wieltjes achter zich aan. Op weg naar het feestje, of komt hij net van een andere planeet?"
+
+            }
+
+        ];
+
+
+        /* =====================================
+           KAART MAKEN
+        ===================================== */
+
+        const map = L.map("map", {
+
+            zoomControl: true,
+
+            scrollWheelZoom: true
+
+        });
+
+
+        /* =====================================
+           OPENSTREETMAP
+        ===================================== */
+
+        L.tileLayer(
+
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+
+            {
+
+                maxZoom: 19,
+
+                attribution:
+                    'Tiles &copy; Esri'
+
+            }
+
+        ).addTo(map);
+
+
+        /* =====================================
+           GENT ALS STARTPUNT
+        ===================================== */
+
+        const gent = [
+            51.0543,
+            3.7174
+        ];
+
+
+        map.setView(
+            gent,
+            14
+        );
+
+
+        /* Kaart inzoomen zodat alle plekken zichtbaar zijn */
+
+        map.fitBounds(
+            places.map(function(place) {
+                return [place.lat, place.lng];
+            }),
+            {
+                padding: [60, 60],
+                maxZoom: 16
+            }
+        );
+
+
+        /* =====================================
+           CUSTOM ICON
+        ===================================== */
+
+        const weirdIcon =
+            L.divIcon({
+
+                className:
+                    "weird-marker",
+
+                html:
+                    '<div class="custom-marker"></div>',
+
+                iconSize:
+                    [25, 25],
+
+                iconAnchor:
+                    [12, 12],
+
+                popupAnchor:
+                    [0, -15]
+
+            });
+
+
+        /* =====================================
+           INFO PANEL
+        ===================================== */
+
+        const infoPanel =
+            document.getElementById(
+                "infoPanel"
+            );
+
+
+        /* =====================================
+           PLAATS TONEN
+        ===================================== */
+
+        function showPlace(place) {
+
+            infoPanel.innerHTML = `
+
+                <div class="info-number">
+                    ${String(place.id).padStart(2, "0")} / GENT
+                </div>
+
+                <h2 class="info-title">
+                    ${place.title}
+                </h2>
+
+                <img
+                    class="info-image"
+                    src="${place.image}"
+                    alt="${place.title}"
+                    onerror="this.style.display='none'"
+                >
+
+                <p class="info-description">
+                    ${place.description}
+                </p>
+
+                <div class="info-coordinates">
+
+                    ${place.lat.toFixed(4)}
+                    °
+                    /
+                    ${place.lng.toFixed(4)}
+                    °
+
+                </div>
+
+            `;
+
+        }
+
+
+        /* =====================================
+           MARKERS MAKEN
+        ===================================== */
+
+        places.forEach(
+            function(place) {
+
+                const marker =
+                    L.marker(
+
+                        [
+                            place.lat,
+                            place.lng
+                        ],
+
+                        {
+                            icon: weirdIcon
+                        }
+
+                    ).addTo(map);
+
+
+                /* POPUP */
+
+                marker.bindPopup(`
+
+                    <div class="popup">
+
+                        <div class="popup-title">
+                            ${place.title}
+                        </div>
+
+                        <div class="popup-text">
+                            click to discover →
+                        </div>
+
+                    </div>
+
+                `);
+
+
+                /* KLIKKEN */
+
+                marker.on(
+                    "click",
+                    function() {
+
+                        showPlace(place);
+
+                    }
+                );
+
+            }
+        );
+
+
+        /* =====================================
+           MOUSE PARALLAX
+        ===================================== */
+
+        const shapes =
+            document.querySelectorAll(
+                ".shape"
+            );
+
+
+        window.addEventListener(
+            "mousemove",
+            function(event) {
+
+                const x =
+                    (event.clientX /
+                        window.innerWidth
+                    ) * 2 - 1;
+
+
+                const y =
+                    (event.clientY /
+                        window.innerHeight
+                    ) * 2 - 1;
+
+
+                const speeds = [
+                    12,
+                    18,
+                    10,
+                    15
+                ];
+
+
+                const rotations = [
+                    -18,
+                    15,
+                    20,
+                    -15
+                ];
+
+
+                shapes.forEach(
+                    function(shape, index) {
+
+                        const moveX =
+                            x * speeds[index];
+
+
+                        const moveY =
+                            y * speeds[index];
+
+
+                        shape.style.transform = `
+
+                            translate(
+                                ${moveX}px,
+                                ${moveY}px
+                            )
+
+                            rotate(
+                                ${rotations[index]}deg
+                            )
+
+                        `;
+
+                    }
+                );
+
+            }
+        );
+
+
+        /* =====================================
+           MARKERS BIJ HOVER
+        ===================================== */
+
+        const markerElements =
+            document.querySelectorAll(
+                ".custom-marker"
+            );
+
+
+        markerElements.forEach(
+            function(marker) {
+
+                marker.addEventListener(
+                    "mouseenter",
+                    function() {
+
+                        marker.style.transform =
+                            "scale(1.3)";
+
+                    }
+                );
+
+
+                marker.addEventListener(
+                    "mouseleave",
+                    function() {
+
+                        marker.style.transform =
+                            "scale(1)";
+
+                    }
+                );
+
+            }
+        );
+
+    </script>
+
+
+</body>
+
+</html>

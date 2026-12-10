@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="nl">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Weird Things in Gent — Tijd</title>
+
+    <style>
+
+        /* =====================================
+           BASIS
+        ===================================== */
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+
+            /* de pagina zelf scrolt niet:
+               scrollen draait de klok */
+            overflow: hidden;
+        }
+
+        body {
+            /* kleur verandert met het uur van de dag
+               (wordt gezet door JavaScript) */
+            background: #0808e8;
+            color: white;
+
+            font-family:
+                Georgia,
+                "Times New Roman",
+                serif;
+
+            touch-action: none;
+
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+
+        /* =====================================
+           DE FOTO'S DIE VOORBIJKOMEN
+        ===================================== */
+
+        .timeline {
+            position: fixed;
+            inset: 0;
+
+            z-index: 1;
+
+            pointer-events: none;
+        }
+
+        .moment {
+            position: absolute;
+
+            top: 0;
+            left: 0;
+
+            will-change: transform, opacity;
+        }
+
+        .moment img {
+            display: block;
+
+            width: 100%;
+
+            aspect-ratio: 4 / 5;
+
+            object-fit: cover;
+
+            background: white;
+        }
+
+        .moment-time {
+            margin-top: 8px;
+
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+
+            font-size: 11px;
+
+            letter-spacing: 2px;
+        }
+
+
+        /* =====================================
+           DE KLOK (in het midden)
+        ===================================== */
+
+        .clock {
+            position: fixed;
+
+            left: 50%;
+            top: 50%;
+
+            transform: translate(-50%, -50%);
+
+            z-index: 5;
+
+            white-space: nowrap;
+
+            pointer-events: none;
+
+            text-align: center;
+        }
+
+        .clock svg {
+            display: block;
+
+            width: 100%;
+
+            overflow: visible;
+        }
+
+        .face {
+            fill: none;
+
+            stroke: white;
+            stroke-width: 1.5;
+        }
+
+        .tick {
+            stroke: white;
+            stroke-width: 1.5;
+        }
+
+        .tick.big {
+            stroke-width: 3;
+        }
+
+        .hour-hand {
+            stroke: white;
+            stroke-width: 5;
+            stroke-linecap: round;
+        }
+
+        .minute-hand {
+            stroke: white;
+            stroke-width: 3;
+            stroke-linecap: round;
+        }
+
+        .center-dot {
+            fill: white;
+        }
+
+        .digital {
+            font-size:
+                clamp(
+                    60px,
+                    12vw,
+                    170px
+                );
+
+            line-height: 1;
+
+            letter-spacing: -4px;
+
+            /* leesbaar boven de foto's */
+            text-shadow:
+                0 0 12px rgba(8,8,60,.6),
+                0 0 40px rgba(8,8,60,.4);
+
+            font-variant-numeric: tabular-nums;
+        }
+
+
+        /* =====================================
+           HINT
+        ===================================== */
+
+        .hint {
+            position: fixed;
+
+            left: 50%;
+            bottom: 90px;
+
+            transform: translateX(-50%);
+
+            z-index: 6;
+
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+
+            font-size: 12px;
+
+            letter-spacing: 2px;
+
+            text-align: center;
+
+            pointer-events: none;
+
+            transition: opacity .8s ease;
+        }
+
+        .hint.hidden {
+            opacity: 0;
+        }
+
+
+        /* =====================================
+           NAVIGATIE ONDERAAN
+        ===================================== */
+
+        .back {
+            position: fixed;
+
+            left: 40px;
+            bottom: 35px;
+
+            z-index: 10;
+
+            color: white;
+
+            text-decoration: none;
+
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+
+            font-size: 12px;
+
+            letter-spacing: 1px;
+        }
+
+        .editions {
+            position: fixed;
+
+            right: 40px;
+            bottom: 35px;
+
+            z-index: 10;
+
+            display: flex;
+
+            flex-wrap: wrap;
+
+            justify-content: flex-end;
+
+            max-width: calc(100% - 140px);
+
+            gap: 6px 22px;
+
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+
+            font-size: 12px;
+
+            letter-spacing: 1px;
+        }
+
+        .editions a {
+            color: white;
+
+            text-decoration: none;
+
+            opacity: .65;
+
+            padding-bottom: 2px;
+
+            border-bottom: 1px solid transparent;
+
+            transition:
+                opacity .2s ease,
+                transform .2s ease;
+        }
+
+        .editions a:hover {
+            opacity: 1;
+
+            transform:
+                translateY(-2px)
+                rotate(-2deg);
+        }
+
+        /* de pagina waar je nu bent */
+        .editions a.active {
+            opacity: 1;
+
+            border-bottom-color: white;
+        }
+
+
+        /* =====================================
+           RAND
+        ===================================== */
+
+        .border {
+            position: fixed;
+
+            inset: 8px;
+
+            border:
+                2px solid
+                rgba(255,255,255,.25);
+
+            pointer-events: none;
+
+            z-index: 50;
+        }
+
+
+        /* =====================================
+           GSM
+        ===================================== */
+
+        @media (max-width: 700px) {
+
+            .clock {
+                width: auto;
+            }
+
+            .hint {
+                bottom: 100px;
+
+                font-size: 10px;
+            }
+
+            .back {
+                left: 22px;
+                bottom: 22px;
+            }
+
+            .editions {
+                right: 22px;
+                bottom: 22px;
+
+                max-width: calc(100% - 100px);
+
+                gap: 4px 10px;
+
+                font-size: 10px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+    <!-- DE FOTO'S -->
+
+    <div class="timeline" id="timeline"></div>
+
+
+    <!-- DE KLOK -->
+
+    <div class="clock">
+
+
+        <div class="digital" id="digital">00:00</div>
+
+    </div>
+
+
+    <p class="hint" id="hint">
+        scroll door de tijd
+    </p>
+
+
+    <!-- NAVIGATIE -->
+
+    <a href="../home/index.html" class="back">
+        ← back
+    </a>
+
+    <nav class="editions">
+        <a href="rare-dingen.html">kaart</a>
+        <a href="editie-4.html">in the dark</a>
+        <a href="blind-ranking.html">blind ranking</a>
+        <a href="teken.html">teken</a>
+        <a href="parcours.html">parcours</a>
+        <a href="typ.html">typ</a>
+        <a href="handen.html">handen</a>
+        <a href="tijd.html" class="active">tijd</a>
+    </nav>
+
+
+    <div class="border"></div>
+
+
+
+    <script>
+
+        /* =====================================
+           DE RARE DINGEN + HUN UUR
+
+           "time" = wanneer het voorbijkomt
+           (uren:minuten). Pas gerust aan naar
+           het echte uur van je foto.
+        ===================================== */
+
+        const finds = [
+            { time: "01:30", title: "De gebroken spiegel",       image: "../assets/images/spiegel-vlasmarkt.jpg" },
+            { time: "02:40", title: "De zilveren discoman",      image: "../assets/images/discobal-overpoort.jpg" },
+            { time: "07:40", title: "Een heel brood",            image: "../assets/images/brood-sint-pieters.jpg" },
+            { time: "08:30", title: "De halve fiets",            image: "../assets/images/fiets-oude-houtlei.jpg" },
+            { time: "09:10", title: "Het platgetrapte broodje",  image: "../assets/images/broodje-rabot.jpg" },
+            { time: "10:15", title: "De robotpoetser",           image: "../assets/images/robot-kruidvat.jpg" },
+            { time: "11:05", title: "Het verloren kussen",       image: "../assets/images/groen-ding-rabot.jpg" },
+            { time: "12:40", title: "De camionette met benen",   image: "../assets/images/camionette-benen.jpg" },
+            { time: "13:20", title: "Taartje op de vensterbank", image: "../assets/images/alexianenplein-1.jpg" },
+            { time: "13:50", title: "Het oranje kegeltje",       image: "../assets/images/alexianenplein-2.jpg" },
+            { time: "14:20", title: "Onder de brug",             image: "../assets/images/brug-ledeberg.jpg" },
+            { time: "15:10", title: "Het handje",                image: "../assets/images/handje-ledeberg.jpg" },
+            { time: "16:05", title: "Eettafel op de stoep",      image: "../assets/images/eettafel-stalhof.jpg" },
+            { time: "16:40", title: "De verlaten tractor",       image: "../assets/images/tractor-uz.jpg" },
+            { time: "17:50", title: "De slijmvoet",              image: "../assets/images/slijmvoet-uz.jpg" },
+            { time: "19:30", title: "De ingepakte vuilbak",      image: "../assets/images/vuilbak-voskenslaan.jpg" },
+            { time: "20:45", title: "Reuzenberen op de bus",     image: "../assets/images/beren-bus.jpg" },
+            { time: "21:30", title: "De hond aan de kassa",      image: "../assets/images/hond-kermis.jpg" },
+            { time: "22:15", title: "Vrouw met een bord",        image: "../assets/images/vrouw-bord-uz.jpg" }
+        ];
+
+
+        /* =====================================
+           INSTELLINGEN
+        ===================================== */
+
+        /* hoeveel minuten de klok draait per stukje scrollen */
+        const MINUTES_PER_SCROLL = .35;
+
+        /* hoe ver de foto's uit elkaar liggen (pixels per minuut) */
+        const PIXELS_PER_MINUTE = 7;
+
+        const DAY = 24 * 60;
+
+
+        const timeline   = document.getElementById("timeline");
+        const hint       = document.getElementById("hint");
+        const digital    = document.getElementById("digital");
+
+
+        /* =====================================
+           FOTO'S MAKEN
+
+           Elke foto krijgt een vaste hoogte
+           en grootte, zodat het een rommelige
+           maar rustige stroom wordt.
+        ===================================== */
+
+        function toMinutes(text) {
+            const parts = text.split(":");
+            return Number(parts[0]) * 60 + Number(parts[1]);
+        }
+
+        /* vaste "willekeur" per foto */
+        function random(seed) {
+            const x = Math.sin(seed * 9301 + 49297) * 233280;
+            return x - Math.floor(x);
+        }
+
+        const moments = finds.map(function(find, i) {
+
+            const el = document.createElement("div");
+            el.className = "moment";
+
+            el.innerHTML = `
+                <img src="${find.image}" alt="${find.title}">
+                <div class="moment-time">${find.time}</div>
+            `;
+
+            timeline.appendChild(el);
+
+            return {
+                el: el,
+                minute: toMinutes(find.time),
+                /* hoogte op het scherm: 0 = boven, 1 = onder */
+                lane: random(i + 1),
+                /* grootte */
+                scale: .7 + random(i + 40) * .6
+            };
+
+        });
+
+
+        /* =====================================
+           DE KLOK TEKENEN + FOTO'S PLAATSEN
+        ===================================== */
+
+        /* begint op het uur van NU */
+        const now = new Date();
+        let clock = now.getHours() * 60 + now.getMinutes();
+
+        function pad(n) {
+            return String(n).padStart(2, "0");
+        }
+
+        /* achtergrond: blauw overdag, donker 's nachts */
+        function skyColor(minute) {
+
+            /* licht: 1 om 13u (helder), 0 om 1u 's nachts (donker) */
+            const light =
+                (1 + Math.cos((minute - 13 * 60) / DAY * Math.PI * 2)) / 2;
+            const dark = 1 - light;
+
+            const day = [8, 8, 232];
+            const nightColor = [3, 3, 32];
+
+            const mix = day.map(function(c, i) {
+                return Math.round(c + (nightColor[i] - c) * dark);
+            });
+
+            return `rgb(${mix[0]}, ${mix[1]}, ${mix[2]})`;
+
+        }
+
+        function draw() {
+
+            /* klok tussen 0 en 1440 minuten houden */
+            const m = ((clock % DAY) + DAY) % DAY;
+
+            const hours = Math.floor(m / 60);
+            const minutes = Math.floor(m % 60);
+
+            digital.textContent = pad(hours) + ":" + pad(minutes);
+
+
+            document.body.style.background = skyColor(m);
+
+            /* foto's schuiven voorbij */
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+
+            const base = Math.max(110, Math.min(230, w / 7));
+
+            moments.forEach(function(moment) {
+
+                /* hoeveel minuten tot (of sinds) deze foto,
+                   rond de klok heen gerekend */
+                let diff = moment.minute - m;
+                diff = ((diff + DAY / 2) % DAY + DAY) % DAY - DAY / 2;
+
+                const size = base * moment.scale;
+
+                const x = w / 2 + diff * PIXELS_PER_MINUTE - size / 2;
+
+                const y =
+                    90 +
+                    moment.lane * (h - 180 - size * 1.25) ;
+
+                /* buiten beeld? niet tonen */
+                const visible = x > -size - 50 && x < w + 50;
+
+                moment.el.style.display = visible ? "block" : "none";
+
+                if (!visible) {
+                    return;
+                }
+
+                moment.el.style.width = size + "px";
+                moment.el.style.transform =
+                    `translate(${x}px, ${y}px)`;
+
+                /* dichter bij "nu" = scherper,
+                   verder weg = doorzichtiger */
+                const closeness =
+                    1 - Math.min(1, Math.abs(diff) * PIXELS_PER_MINUTE / (w * .6));
+
+                moment.el.style.opacity = (.35 + closeness * .65).toFixed(2);
+
+            });
+
+        }
+
+        draw();
+
+        window.addEventListener("resize", draw);
+
+
+        /* =====================================
+           SCROLLEN = TIJD
+           naar beneden = vooruit
+           naar boven   = terug
+        ===================================== */
+
+        function turn(amount) {
+
+            clock += amount * MINUTES_PER_SCROLL;
+
+            hint.classList.add("hidden");
+
+            draw();
+
+        }
+
+
+        /* muis of trackpad */
+
+        window.addEventListener(
+            "wheel",
+            function(event) {
+
+                event.preventDefault();
+
+                /* horizontaal scrollen op een trackpad telt ook */
+                const delta =
+                    Math.abs(event.deltaX) > Math.abs(event.deltaY)
+                        ? event.deltaX
+                        : event.deltaY;
+
+                turn(Math.max(-200, Math.min(200, delta)));
+
+            },
+            { passive: false }
+        );
+
+
+        /* vinger op gsm: vegen */
+
+        let touchY = null;
+
+        window.addEventListener(
+            "touchstart",
+            function(event) {
+                touchY = event.touches[0].clientY;
+            },
+            { passive: true }
+        );
+
+        window.addEventListener(
+            "touchmove",
+            function(event) {
+
+                const y = event.touches[0].clientY;
+
+                turn((touchY - y) * 1.5);
+
+                touchY = y;
+
+            },
+            { passive: true }
+        );
+
+
+        /* pijltjestoetsen */
+
+        window.addEventListener("keydown", function(event) {
+
+            if (event.key === "ArrowDown" || event.key === "ArrowRight") {
+                turn(40);
+            }
+
+            if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
+                turn(-40);
+            }
+
+        });
+
+    </script>
+
+</body>
+
+</html>
