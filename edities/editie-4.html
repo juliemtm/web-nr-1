@@ -1,0 +1,1701 @@
+<!DOCTYPE html>
+<html lang="nl">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Weird Things in Gent</title>
+
+
+    <style>
+
+        /* =====================================
+           BASIS
+        ===================================== */
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+
+        html,
+        body {
+
+            width: 100%;
+            height: 100%;
+
+            overflow: hidden;
+
+            background: #0808e8;
+
+            user-select: none;
+            -webkit-user-select: none;
+
+            /* op gsm slepen in plaats van scrollen */
+            touch-action: none;
+
+        }
+
+
+        /* =====================================
+           HET MAGNEETBORD
+        ===================================== */
+
+        .board {
+
+            position: fixed;
+
+            inset: 14px;
+
+            border-radius: 6px;
+
+            /* wit bord met een lichte glans */
+            background:
+                linear-gradient(
+                    125deg,
+                    rgba(255, 255, 255, 0) 30%,
+                    rgba(255, 255, 255, .7) 45%,
+                    rgba(255, 255, 255, 0) 60%
+                ),
+                linear-gradient(
+                    180deg,
+                    #ffffff 0%,
+                    #f3f4f6 100%
+                );
+
+            /* aluminium kader */
+            border: 10px solid #c9ccd2;
+
+            box-shadow:
+                inset 0 0 0 1px #aeb2b9,
+                inset 0 2px 12px rgba(0, 0, 0, .08),
+                0 0 0 1px #9ea2a9;
+
+            overflow: hidden;
+
+            transition: background-color .3s ease;
+
+        }
+
+
+        /* =====================================
+           DE STICKERS
+        ===================================== */
+
+        .sticker {
+
+            position: absolute;
+
+            cursor: grab;
+
+            touch-action: none;
+
+        }
+
+
+        .sticker img {
+
+            display: block;
+
+            width: 100%;
+            height: 100%;
+
+            pointer-events: none;
+
+            -webkit-user-drag: none;
+
+            /* zacht schaduwtje: hij kleeft op het bord */
+            filter:
+                drop-shadow(0 3px 4px rgba(0, 0, 0, .22));
+
+            transition:
+                filter .2s ease;
+
+        }
+
+
+        .sticker.lifted {
+
+            cursor: grabbing;
+
+            z-index: 1000 !important;
+
+        }
+
+
+        .sticker.lifted img {
+
+            filter:
+                drop-shadow(0 18px 18px rgba(0, 0, 0, .3));
+
+        }
+
+
+        /* =====================================
+           DE RICHEL ONDERAAN
+           met alle stickers klaar om te plakken
+        ===================================== */
+
+        .tray {
+
+            position: absolute;
+
+            left: 0;
+            right: 0;
+            bottom: 0;
+
+            height: 118px;
+
+            display: flex;
+
+            align-items: flex-end;
+
+            justify-content: center;
+
+            gap: 18px;
+
+            padding: 0 20px 14px;
+
+            background:
+                linear-gradient(
+                    180deg,
+                    #dfe1e5 0%,
+                    #c4c7cd 100%
+                );
+
+            border-top: 2px solid #b5b8bf;
+
+            box-shadow:
+                inset 0 6px 10px rgba(0, 0, 0, .08);
+
+            overflow-x: auto;
+
+            z-index: 900;
+
+        }
+
+
+        .tray img {
+
+            height: 80px;
+
+            width: auto;
+
+            flex: none;
+
+            cursor: grab;
+
+            filter:
+                drop-shadow(0 2px 3px rgba(0, 0, 0, .25));
+
+            transition:
+                transform .2s ease;
+
+            -webkit-user-drag: none;
+
+        }
+
+
+        .tray img:hover {
+
+            transform:
+                translateY(-6px)
+                rotate(-3deg);
+
+        }
+
+
+        /* sticker terug op de richel = weg */
+        .tray.drop-here {
+
+            background:
+                linear-gradient(
+                    180deg,
+                    #cfd2d8 0%,
+                    #b2b6bd 100%
+                );
+
+        }
+
+
+        /* =====================================
+           MUZIEKNOOTJES EN SPEELSE DINGEN
+        ===================================== */
+
+        .note {
+
+            position: absolute;
+
+            z-index: 950;
+
+            font-family: Georgia, serif;
+
+            font-size: 34px;
+
+            color: #0808e8;
+
+            pointer-events: none;
+
+        }
+
+
+        /* =====================================
+           PIJLTJE TERUG
+           blauw, want het bord is wit
+        ===================================== */
+
+        .back {
+
+            position: fixed;
+
+            left: 40px;
+            top: 30px;
+
+            z-index: 2000;
+
+            color: #0808e8;
+
+            text-decoration: none;
+
+            font-family: Arial, Helvetica, sans-serif;
+
+            font-size: 26px;
+
+            line-height: 1;
+
+            transition: transform .3s ease;
+
+        }
+
+
+        .back:hover {
+
+            transform: translateX(-5px);
+
+        }
+
+
+        /* =====================================
+           GSM
+        ===================================== */
+
+        @media (max-width: 700px) {
+
+            .board {
+                inset: 8px;
+                border-width: 7px;
+            }
+
+            .tray {
+                height: 92px;
+                justify-content: flex-start;
+                gap: 12px;
+            }
+
+            .tray img {
+                height: 60px;
+            }
+
+            .back {
+                left: 26px;
+                top: 22px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+    <main
+        class="board"
+        id="board"
+    >
+
+        <!-- de richel met alle stickers -->
+        <div
+            class="tray"
+            id="tray"
+        ></div>
+
+    </main>
+
+
+    <a href="../home/index.html" class="back">←</a>
+
+
+
+    <script>
+
+
+        /* =====================================
+           DE STICKERS
+
+           size = hoe groot op het bord
+           (deel van de hoogte van het scherm)
+        ===================================== */
+
+        const STICKERS = [
+
+            { id: "brood",       image: "../assets/stickers/brood.png",       size: .20 },
+            { id: "broodje",     image: "../assets/stickers/broodje.png",     size: .22 },
+            { id: "bord",        image: "../assets/stickers/bord.png",        size: .36 },
+            { id: "doedelzak",   image: "../assets/stickers/doedelzak.png",   size: .36 },
+            { id: "draaiorgel",  image: "../assets/stickers/draaiorgel.png",  size: .30 },
+            { id: "vuilbak",     image: "../assets/stickers/vuilbak.png",     size: .32 },
+            { id: "kattenstoel", image: "../assets/stickers/kattenstoel.png", size: .30 },
+            { id: "tractor",     image: "../assets/stickers/tractor.png",     size: .28 },
+            { id: "varken",      image: "../assets/stickers/varken.png",      size: .22 },
+            { id: "handje",      image: "../assets/stickers/handje.png",      size: .11 }
+
+        ];
+
+
+        const board =
+            document.getElementById("board");
+
+        const tray =
+            document.getElementById("tray");
+
+
+        let topZ = 10;
+
+
+
+        /* =====================================
+           RICHEL VULLEN
+        ===================================== */
+
+        STICKERS.forEach(function(data) {
+
+            const img = new Image();
+
+            img.src = data.image;
+
+            img.alt = "";
+
+            img.draggable = false;
+
+            img.dataset.id = data.id;
+
+            tray.appendChild(img);
+
+
+            // vastnemen van de richel = nieuwe sticker
+            img.addEventListener("pointerdown", function(event) {
+
+                event.preventDefault();
+
+                const sticker =
+                    makeSticker(data, event.clientX, event.clientY);
+
+                startDrag(sticker, event, true);
+
+            });
+
+        });
+
+
+
+        /* =====================================
+           NIEUWE STICKER MAKEN
+        ===================================== */
+
+        function makeSticker(data, x, y) {
+
+            const el =
+                document.createElement("div");
+
+            el.className = "sticker";
+
+            el.dataset.id = data.id;
+
+
+            const img = new Image();
+
+            img.src = data.image;
+
+            img.draggable = false;
+
+            el.appendChild(img);
+
+
+            // grootte volgens de hoogte van het scherm
+            const height =
+                window.innerHeight * data.size;
+
+            const ratio =
+                img.naturalWidth && img.naturalHeight
+                    ? img.naturalWidth / img.naturalHeight
+                    : 1;
+
+            el.style.height = height + "px";
+            el.style.width = height * ratio + "px";
+
+
+            // breedte goed zetten zodra de foto geladen is
+            img.onload = function() {
+
+                const r = img.naturalWidth / img.naturalHeight;
+
+                el.style.width = el.offsetHeight * r + "px";
+
+            };
+
+
+            // elke sticker een beetje scheef
+            el.dataset.tilt = (Math.random() * 16 - 8).toFixed(1);
+
+            setTransform(el, 1);
+
+
+            const rect = board.getBoundingClientRect();
+
+            el.style.left = (x - rect.left - height * ratio / 2) + "px";
+            el.style.top = (y - rect.top - height / 2) + "px";
+
+            el.style.zIndex = ++topZ;
+
+            board.appendChild(el);
+
+
+            // een sticker op het bord kan je opnieuw vastnemen
+            el.addEventListener("pointerdown", function(event) {
+
+                event.preventDefault();
+
+                startDrag(el, event, false);
+
+            });
+
+
+            return el;
+
+        }
+
+
+        function setTransform(el, scale) {
+
+            el.firstChild.style.transform =
+                "rotate(" + el.dataset.tilt + "deg) scale(" + scale + ")";
+
+        }
+
+
+
+        /* =====================================
+           SLEPEN
+        ===================================== */
+
+        let dragged = null;
+        let offsetX = 0;
+        let offsetY = 0;
+
+
+        function startDrag(el, event, isNew) {
+
+            // alles wat hij aan het doen was stopt
+            separate(el);
+
+            dragged = el;
+
+            const r = el.getBoundingClientRect();
+
+            offsetX = isNew ? r.width / 2 : event.clientX - r.left;
+            offsetY = isNew ? r.height / 2 : event.clientY - r.top;
+
+            el.classList.add("lifted");
+
+            el.style.zIndex = ++topZ;
+
+            setTransform(el, 1.08);
+
+        }
+
+
+        window.addEventListener("pointermove", function(event) {
+
+            if (!dragged) return;
+
+            const rect = board.getBoundingClientRect();
+
+            dragged.style.left =
+                (event.clientX - rect.left - offsetX) + "px";
+
+            dragged.style.top =
+                (event.clientY - rect.top - offsetY) + "px";
+
+
+            // boven de richel? dan verdwijnt hij bij loslaten
+            tray.classList.toggle("drop-here", overTray(event.clientY));
+
+        });
+
+
+        window.addEventListener("pointerup", function(event) {
+
+            if (!dragged) return;
+
+            const el = dragged;
+
+            dragged = null;
+
+            el.classList.remove("lifted");
+
+            tray.classList.remove("drop-here");
+
+
+            // terug op de richel gelegd: weg ermee
+            if (overTray(event.clientY)) {
+
+                el.animate(
+                    [
+                        { opacity: 1, transform: "scale(1)" },
+                        { opacity: 0, transform: "scale(.3)" }
+                    ],
+                    { duration: 220, easing: "ease-in" }
+                ).onfinish = function() { el.remove(); };
+
+                return;
+
+            }
+
+
+            // "klak": hij kleeft op het bord
+            setTransform(el, 1);
+
+            el.animate(
+                [
+                    { transform: "scale(1.12)" },
+                    { transform: "scale(.94)" },
+                    { transform: "scale(1)" }
+                ],
+                { duration: 260, easing: "ease-out" }
+            );
+
+
+            // ligt hij op een andere sticker? dan gebeurt er iets
+            const other = findOverlap(el);
+
+            if (other) {
+                combine(el, other);
+            }
+
+        });
+
+
+        function overTray(y) {
+
+            return y > tray.getBoundingClientRect().top;
+
+        }
+
+
+
+        /* =====================================
+           OVERLAPT HIJ EEN ANDERE STICKER?
+        ===================================== */
+
+        function findOverlap(el) {
+
+            const a = el.getBoundingClientRect();
+
+            const ax = a.left + a.width / 2;
+            const ay = a.top + a.height / 2;
+
+            let best = null;
+            let bestDistance = Infinity;
+
+
+            board.querySelectorAll(".sticker").forEach(function(other) {
+
+                if (other === el) return;
+
+                const b = other.getBoundingClientRect();
+
+                // overlappen ze echt?
+                const overlapX =
+                    Math.min(a.right, b.right) - Math.max(a.left, b.left);
+
+                const overlapY =
+                    Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+
+                if (overlapX <= 0 || overlapY <= 0) return;
+
+                const area = overlapX * overlapY;
+
+                const smallest = Math.min(
+                    a.width * a.height,
+                    b.width * b.height
+                );
+
+                // minstens een vijfde moet over elkaar liggen
+                if (area < smallest * .2) return;
+
+                const distance = Math.hypot(
+                    ax - (b.left + b.width / 2),
+                    ay - (b.top + b.height / 2)
+                );
+
+                if (distance < bestDistance) {
+                    bestDistance = distance;
+                    best = other;
+                }
+
+            });
+
+
+            return best;
+
+        }
+
+
+
+        /* =====================================
+           SAMENVOEGEN = ER GEBEURT IETS RAARS
+
+           Elke combinatie van twee stickers
+           doet iets anders. Een paar combinaties
+           zijn met de hand gekozen, de rest krijgt
+           elk een eigen effect uit de lijst EFFECTS.
+        ===================================== */
+
+        // met de hand gekozen combinaties
+        const SPECIAL = {
+            "tractor+varken":        function(p) { drive(byId(p, "tractor"), byId(p, "varken")); },
+            "doedelzak+draaiorgel":  function(p) { dance(p, true); },
+            "brood+broodje":         function(p) { multiply(p); },
+            "bord+draaiorgel":       function(p) { disco(p); },
+            "brood+vuilbak":         function(p) { swallow(byId(p, "vuilbak"), byId(p, "brood")); },
+            "broodje+vuilbak":       function(p) { swallow(byId(p, "vuilbak"), byId(p, "broodje")); },
+            "kattenstoel+varken":    function(p) { chase(byId(p, "kattenstoel"), byId(p, "varken")); }
+        };
+
+
+        // hoe reageert iets als het handje ertegen klapt?
+        const HAND_REACTIONS = {
+            brood:       { move: "fly",    say: "pof" },
+            broodje:     { move: "squash", say: "plets" },
+            bord:        { move: "spin",   say: "oh la la" },
+            doedelzak:   { move: "shake",  say: "au!" },
+            draaiorgel:  { move: "shake",  say: "♪" },
+            vuilbak:     { move: "jump",   say: "bonk" },
+            kattenstoel: { move: "jump",   say: "miauw" },
+            tractor:     { move: "fly",    say: "vroem" },
+            varken:      { move: "jump",   say: "knor!" },
+            handje:      { move: "five",   say: "klap!" }
+        };
+
+
+        // de lijst effecten voor alle andere combinaties
+        const EFFECTS = [
+            orbit, hop, seesaw, balloon, flip, quake,
+            rainbow, sleep, spin, jelly, magnet, conga
+        ];
+
+
+        // elke combinatie krijgt vast zijn eigen effect,
+        // zo verdeeld dat ze zo verschillend mogelijk zijn
+        const PAIR_EFFECT = {};
+
+        (function assignEffects() {
+
+            const ids = STICKERS.map(function(s) { return s.id; }).sort();
+
+            let i = 0;
+
+            for (let x = 0; x < ids.length; x++) {
+
+                for (let y = x + 1; y < ids.length; y++) {
+
+                    const key = ids[x] + "+" + ids[y];
+
+                    if (SPECIAL[key]) continue;
+                    if (ids[x] === "handje" || ids[y] === "handje") continue;
+
+                    PAIR_EFFECT[key] = EFFECTS[i % EFFECTS.length];
+
+                    i++;
+
+                }
+
+            }
+
+        })();
+
+
+        function combine(a, b) {
+
+            const pair = { a: a, b: b };
+
+            a._partner = b;
+            b._partner = a;
+
+
+            const key = [a.dataset.id, b.dataset.id].sort().join("+");
+
+
+            // twee keer dezelfde sticker: verliefd
+            if (a.dataset.id === b.dataset.id) {
+
+                if (a.dataset.id === "handje") {
+                    clap(a, b, HAND_REACTIONS.handje);
+                } else {
+                    love(pair);
+                }
+
+                return;
+
+            }
+
+
+            // het handje klapt, en het andere ding reageert
+            if (a.dataset.id === "handje" || b.dataset.id === "handje") {
+
+                const hand = byId(pair, "handje");
+                const target = other(pair, "handje");
+
+                clap(hand, target, HAND_REACTIONS[target.dataset.id]);
+
+                return;
+
+            }
+
+
+            if (SPECIAL[key]) {
+                SPECIAL[key](pair);
+                return;
+            }
+
+
+            (PAIR_EFFECT[key] || jelly)(pair);
+
+        }
+
+
+        function byId(pair, id) {
+            return pair.a.dataset.id === id ? pair.a : pair.b;
+        }
+
+        function other(pair, id) {
+            return pair.a.dataset.id === id ? pair.b : pair.a;
+        }
+
+
+        // animatie bijhouden zodat we ze later kunnen stoppen
+        function play(el, frames, options) {
+
+            const animation = el.animate(frames, options);
+
+            el._anims = el._anims || [];
+
+            el._anims.push(animation);
+
+            return animation;
+
+        }
+
+
+        function every(el, ms, fn) {
+
+            el._timers = el._timers || [];
+
+            el._timers.push(setInterval(fn, ms));
+
+        }
+
+
+
+        /* --- dansen --- */
+
+        function dance(pair, withMusic) {
+
+            [pair.a, pair.b].forEach(function(el, i) {
+
+                play(
+                    el,
+                    [
+                        { transform: "rotate(-10deg) translateY(0)" },
+                        { transform: "rotate(10deg) translateY(-18px)" },
+                        { transform: "rotate(-10deg) translateY(0)" }
+                    ],
+                    {
+                        duration: 700,
+                        iterations: Infinity,
+                        delay: i * 350,
+                        easing: "ease-in-out"
+                    }
+                );
+
+            });
+
+
+            // muzieknootjes
+            const source = withMusic ? pair.a : pair.b;
+
+            every(source, withMusic ? 260 : 600, function() {
+                floatUp(source, pick(["♪", "♫", "♬"]));
+            });
+
+        }
+
+
+
+        /* --- rijden --- */
+
+        function drive(tractor, pig) {
+
+            // varken bovenop de tractor zetten
+            const t = tractor.getBoundingClientRect();
+            const rect = board.getBoundingClientRect();
+
+            pig.style.left =
+                (t.left - rect.left + t.width / 2 - pig.offsetWidth / 2) + "px";
+
+            pig.style.top =
+                (t.top - rect.top - pig.offsetHeight * .55) + "px";
+
+            pig.style.zIndex = ++topZ;
+
+
+            // allebei samen heen en weer over het bord
+            const room = Math.min(
+                rect.width * .3,
+                Math.max(80, t.left - rect.left - 20)
+            );
+
+            [tractor, pig].forEach(function(el, i) {
+
+                play(
+                    el,
+                    [
+                        { transform: "translateX(0) translateY(0)" },
+                        { transform: "translateX(" + (-room) + "px) translateY(" + (i ? -6 : 0) + "px)" },
+                        { transform: "translateX(0) translateY(0)" }
+                    ],
+                    {
+                        duration: 4200,
+                        iterations: Infinity,
+                        easing: "ease-in-out"
+                    }
+                );
+
+            });
+
+
+            // het varken hobbelt een beetje mee
+            play(
+                pig.firstChild,
+                [
+                    { transform: "rotate(-4deg)" },
+                    { transform: "rotate(4deg)" },
+                    { transform: "rotate(-4deg)" }
+                ],
+                { duration: 380, iterations: Infinity }
+            );
+
+            pig._animsInner = true;
+
+        }
+
+
+
+        /* --- vermenigvuldigen --- */
+
+        function multiply(pair) {
+
+            [pair.a, pair.b].forEach(function(el) {
+
+                play(
+                    el,
+                    [
+                        { transform: "scale(1)" },
+                        { transform: "scale(1.15)" },
+                        { transform: "scale(1)" }
+                    ],
+                    { duration: 600, iterations: Infinity }
+                );
+
+            });
+
+
+            // er vallen kleine broodjes uit
+            every(pair.a, 450, function() {
+                floatUp(pair.a, "", pick([pair.a, pair.b]).firstChild.src);
+            });
+
+        }
+
+
+
+        /* --- inslikken en uitspuwen --- */
+
+        function swallow(bin, thing) {
+
+            // het ding vliegt naar de opening van de vuilbak
+            const b = bin.getBoundingClientRect();
+            const t = thing.getBoundingClientRect();
+
+            const dx = (b.left + b.width / 2) - (t.left + t.width / 2);
+            const dy = (b.top + b.height * .15) - (t.top + t.height / 2);
+
+            thing.style.zIndex = ++topZ;
+
+            play(
+                thing,
+                [
+                    { transform: "translate(0, 0) scale(1) rotate(0deg)", opacity: 1, offset: 0 },
+                    { transform: "translate(" + dx + "px, " + dy + "px) scale(.15) rotate(200deg)", opacity: 1, offset: .35 },
+                    { transform: "translate(" + dx + "px, " + dy + "px) scale(0) rotate(200deg)", opacity: 0, offset: .45 },
+                    { transform: "translate(" + dx + "px, " + (dy - 120) + "px) scale(.4) rotate(-40deg)", opacity: 1, offset: .65 },
+                    { transform: "translate(0, 0) scale(1) rotate(0deg)", opacity: 1, offset: 1 }
+                ],
+                {
+                    duration: 2600,
+                    iterations: Infinity,
+                    easing: "ease-in-out"
+                }
+            );
+
+
+            // de vuilbak kauwt en schudt
+            play(
+                bin,
+                [
+                    { transform: "scale(1, 1)", offset: 0 },
+                    { transform: "scale(1, 1)", offset: .35 },
+                    { transform: "scale(1.1, .85)", offset: .42 },
+                    { transform: "scale(.92, 1.1)", offset: .5 },
+                    { transform: "scale(1.15, .8)", offset: .6 },
+                    { transform: "scale(1, 1)", offset: .7 },
+                    { transform: "scale(1, 1)", offset: 1 }
+                ],
+                {
+                    duration: 2600,
+                    iterations: Infinity
+                }
+            );
+
+
+            // "burp" bij het uitspuwen
+            every(bin, 2600, function() {
+                setTimeout(function() {
+                    floatUp(bin, pick(["burp", "bweik", "mmm"]));
+                }, 1500);
+            });
+
+        }
+
+
+
+        /* --- ronddraaien --- */
+
+        function spin(pair) {
+
+            play(
+                pair.a,
+                [
+                    { transform: "rotate(0deg)" },
+                    { transform: "rotate(360deg)" }
+                ],
+                { duration: 2200, iterations: Infinity }
+            );
+
+            play(
+                pair.b,
+                [
+                    { transform: "rotate(0deg)" },
+                    { transform: "rotate(-360deg)" }
+                ],
+                { duration: 3000, iterations: Infinity }
+            );
+
+        }
+
+
+
+        /* --- wiebelen als pudding --- */
+
+        function jelly(pair) {
+
+            [pair.a, pair.b].forEach(function(el, i) {
+
+                play(
+                    el,
+                    [
+                        { transform: "scale(1, 1)" },
+                        { transform: "scale(1.12, .88)" },
+                        { transform: "scale(.92, 1.08)" },
+                        { transform: "scale(1, 1)" }
+                    ],
+                    {
+                        duration: 900,
+                        iterations: Infinity,
+                        delay: i * 200
+                    }
+                );
+
+            });
+
+        }
+
+
+
+        /* --- disco --- */
+
+        let discoCount = 0;
+        let discoTimer = null;
+
+        function disco(pair) {
+
+            discoCount++;
+
+            pair.a._disco = true;
+            pair.b._disco = true;
+
+
+            // beide stickers draaien en springen
+            [pair.a, pair.b].forEach(function(el, i) {
+
+                play(
+                    el,
+                    [
+                        { transform: "rotate(0deg) translateY(0)" },
+                        { transform: "rotate(180deg) translateY(-20px)" },
+                        { transform: "rotate(360deg) translateY(0)" }
+                    ],
+                    {
+                        duration: 1200,
+                        iterations: Infinity,
+                        delay: i * 300
+                    }
+                );
+
+            });
+
+
+            // het bord knippert in alle kleuren
+            if (!discoTimer) {
+
+                const colors = [
+                    "#ff4fd8", "#ffe14f", "#4fffd2",
+                    "#ff7a4f", "#8a4fff", "#4fb0ff"
+                ];
+
+                let i = 0;
+
+                discoTimer = setInterval(function() {
+
+                    board.style.backgroundColor = colors[i % colors.length];
+
+                    board.style.backgroundImage = "none";
+
+                    i++;
+
+                }, 260);
+
+            }
+
+        }
+
+
+        function stopDisco() {
+
+            discoCount = Math.max(0, discoCount - 1);
+
+            if (discoCount === 0 && discoTimer) {
+
+                clearInterval(discoTimer);
+
+                discoTimer = null;
+
+                board.style.backgroundColor = "";
+
+                board.style.backgroundImage = "";
+
+            }
+
+        }
+
+
+
+        /* --- het handje klapt --- */
+
+        function clap(hand, target, reaction) {
+
+            const h = hand.getBoundingClientRect();
+            const t = target.getBoundingClientRect();
+
+            const dx = (t.left + t.width / 2) - (h.left + h.width / 2);
+            const dy = (t.top + t.height / 2) - (h.top + h.height / 2);
+
+            const len = Math.hypot(dx, dy) || 1;
+
+            const ux = dx / len * 26;
+            const uy = dy / len * 26;
+
+
+            // klap, klap, klap
+            play(
+                hand,
+                [
+                    { transform: "translate(0, 0) rotate(0deg)", offset: 0 },
+                    { transform: "translate(" + (-ux) + "px, " + (-uy) + "px) rotate(-25deg)", offset: .5 },
+                    { transform: "translate(" + ux + "px, " + uy + "px) rotate(10deg)", offset: .62 },
+                    { transform: "translate(0, 0) rotate(0deg)", offset: 1 }
+                ],
+                { duration: 650, iterations: Infinity, easing: "ease-in" }
+            );
+
+
+            const r = reaction || { move: "shake", say: "hihi" };
+
+            const frames = {
+                shake: [
+                    { transform: "translate(0, 0)", offset: 0 },
+                    { transform: "translate(0, 0)", offset: .6 },
+                    { transform: "translate(-6px, 2px) rotate(-3deg)", offset: .7 },
+                    { transform: "translate(6px, -2px) rotate(3deg)", offset: .8 },
+                    { transform: "translate(0, 0)", offset: 1 }
+                ],
+                fly: [
+                    { transform: "translate(0, 0) rotate(0deg)", offset: 0 },
+                    { transform: "translate(0, 0) rotate(0deg)", offset: .6 },
+                    { transform: "translate(" + ux * 3 + "px, " + (uy * 3 - 30) + "px) rotate(25deg)", offset: .78 },
+                    { transform: "translate(0, 0) rotate(0deg)", offset: 1 }
+                ],
+                squash: [
+                    { transform: "scale(1, 1)", offset: 0 },
+                    { transform: "scale(1, 1)", offset: .6 },
+                    { transform: "scale(1.35, .55)", offset: .68 },
+                    { transform: "scale(.9, 1.1)", offset: .82 },
+                    { transform: "scale(1, 1)", offset: 1 }
+                ],
+                spin: [
+                    { transform: "rotate(0deg)", offset: 0 },
+                    { transform: "rotate(0deg)", offset: .6 },
+                    { transform: "rotate(360deg)", offset: 1 }
+                ],
+                jump: [
+                    { transform: "translateY(0) scale(1)", offset: 0 },
+                    { transform: "translateY(0) scale(1)", offset: .6 },
+                    { transform: "translateY(-60px) scale(1.05)", offset: .78 },
+                    { transform: "translateY(0) scale(1)", offset: 1 }
+                ],
+                five: [
+                    { transform: "translate(0, 0) rotate(0deg)", offset: 0 },
+                    { transform: "translate(" + (-ux) + "px, " + (-uy) + "px) rotate(25deg)", offset: .5 },
+                    { transform: "translate(" + (-ux * .2) + "px, " + (-uy * .2) + "px) rotate(-10deg)", offset: .62 },
+                    { transform: "translate(0, 0) rotate(0deg)", offset: 1 }
+                ]
+            };
+
+            play(
+                target,
+                frames[r.move] || frames.shake,
+                { duration: 650, iterations: Infinity }
+            );
+
+            every(target, 1300, function() {
+                floatUp(target, r.say);
+            });
+
+        }
+
+
+
+        /* --- verliefd (twee keer dezelfde) --- */
+
+        function love(pair) {
+
+            [pair.a, pair.b].forEach(function(el, i) {
+
+                const lean = i ? -12 : 12;
+
+                play(
+                    el,
+                    [
+                        { transform: "rotate(0deg) scale(1)" },
+                        { transform: "rotate(" + lean + "deg) scale(1.06)" },
+                        { transform: "rotate(0deg) scale(1)" }
+                    ],
+                    { duration: 1400, iterations: Infinity, easing: "ease-in-out" }
+                );
+
+            });
+
+            every(pair.a, 500, function() {
+                floatUp(pick([pair.a, pair.b]), pick(["♥", "♡", "♥"]));
+            });
+
+        }
+
+
+
+        /* --- achterna zitten (rondjes) --- */
+
+        function chase(hunter, prey) {
+
+            [prey, hunter].forEach(function(el, i) {
+
+                const frames = [];
+
+                for (let k = 0; k <= 16; k++) {
+
+                    const a = k / 16 * Math.PI * 2 - i * .9;
+
+                    frames.push({
+                        transform:
+                            "translate(" + Math.cos(a) * 140 + "px, " + Math.sin(a) * 70 + "px)" +
+                            " scaleX(" + (Math.sin(a) > 0 ? -1 : 1) + ")"
+                    });
+
+                }
+
+                play(el, frames, { duration: 3200, iterations: Infinity });
+
+            });
+
+            every(prey, 1100, function() { floatUp(prey, "knor"); });
+            every(hunter, 1600, function() { floatUp(hunter, "miauw"); });
+
+        }
+
+
+
+        /* --- in een baan rond de andere --- */
+
+        function orbit(pair) {
+
+            // de kleinste draait rond de grootste
+            const big = pair.a.offsetWidth * pair.a.offsetHeight >= pair.b.offsetWidth * pair.b.offsetHeight ? pair.a : pair.b;
+            const small = big === pair.a ? pair.b : pair.a;
+
+            const b = big.getBoundingClientRect();
+            const s = small.getBoundingClientRect();
+
+            const cx = (b.left + b.width / 2) - (s.left + s.width / 2);
+            const cy = (b.top + b.height / 2) - (s.top + s.height / 2);
+
+            const radius = Math.max(b.width, b.height) * .65;
+
+            small.style.zIndex = ++topZ;
+
+            const frames = [];
+
+            for (let k = 0; k <= 24; k++) {
+
+                const a = k / 24 * Math.PI * 2;
+
+                frames.push({
+                    transform:
+                        "translate(" + (cx + Math.cos(a) * radius) + "px, " +
+                        (cy + Math.sin(a) * radius * .45) + "px) scale(" + (.8 + Math.sin(a) * .2) + ")"
+                });
+
+            }
+
+            play(small, frames, { duration: 3000, iterations: Infinity });
+
+            play(
+                big,
+                [
+                    { transform: "rotate(-3deg)" },
+                    { transform: "rotate(3deg)" },
+                    { transform: "rotate(-3deg)" }
+                ],
+                { duration: 1500, iterations: Infinity }
+            );
+
+        }
+
+
+
+        /* --- haasje-over: ze wisselen van plaats --- */
+
+        function hop(pair) {
+
+            const a = pair.a.getBoundingClientRect();
+            const b = pair.b.getBoundingClientRect();
+
+            const dx = (b.left + b.width / 2) - (a.left + a.width / 2);
+            const dy = (b.top + b.height / 2) - (a.top + a.height / 2);
+
+            [[pair.a, dx, dy], [pair.b, -dx, -dy]].forEach(function(item, i) {
+
+                play(
+                    item[0],
+                    [
+                        { transform: "translate(0, 0) rotate(0deg)" },
+                        { transform: "translate(" + item[1] / 2 + "px, " + (item[2] / 2 - (i ? -40 : 120)) + "px) rotate(" + (i ? -10 : 180) + "deg)" },
+                        { transform: "translate(" + item[1] + "px, " + item[2] + "px) rotate(" + (i ? 0 : 360) + "deg)" },
+                        { transform: "translate(" + item[1] + "px, " + item[2] + "px) rotate(" + (i ? 0 : 360) + "deg)" },
+                        { transform: "translate(0, 0) rotate(0deg)" }
+                    ],
+                    { duration: 2600, iterations: Infinity, easing: "ease-in-out" }
+                );
+
+            });
+
+        }
+
+
+
+        /* --- wip: om beurt groot en klein --- */
+
+        function seesaw(pair) {
+
+            [pair.a, pair.b].forEach(function(el, i) {
+
+                play(
+                    el,
+                    [
+                        { transform: "scale(" + (i ? .5 : 1.5) + ")" },
+                        { transform: "scale(" + (i ? 1.5 : .5) + ")" },
+                        { transform: "scale(" + (i ? .5 : 1.5) + ")" }
+                    ],
+                    { duration: 1800, iterations: Infinity, easing: "ease-in-out" }
+                );
+
+            });
+
+        }
+
+
+
+        /* --- ballon: ze zweven omhoog en weer terug --- */
+
+        function balloon(pair) {
+
+            [pair.a, pair.b].forEach(function(el, i) {
+
+                play(
+                    el,
+                    [
+                        { transform: "translate(0, 0) rotate(0deg)" },
+                        { transform: "translate(" + (i ? 30 : -30) + "px, -220px) rotate(" + (i ? 8 : -8) + "deg)" },
+                        { transform: "translate(" + (i ? -20 : 20) + "px, -260px) rotate(" + (i ? -6 : 6) + "deg)" },
+                        { transform: "translate(0, 0) rotate(0deg)" }
+                    ],
+                    { duration: 5000, iterations: Infinity, delay: i * 400, easing: "ease-in-out" }
+                );
+
+            });
+
+            every(pair.a, 900, function() { floatUp(pick([pair.a, pair.b]), "o"); });
+
+        }
+
+
+
+        /* --- omdraaien als een pannenkoek --- */
+
+        function flip(pair) {
+
+            [pair.a, pair.b].forEach(function(el, i) {
+
+                play(
+                    el,
+                    [
+                        { transform: "perspective(600px) rotateY(0deg)" },
+                        { transform: "perspective(600px) rotateY(" + (i ? -360 : 360) + "deg)" }
+                    ],
+                    { duration: 1600, iterations: Infinity, delay: i * 250 }
+                );
+
+            });
+
+        }
+
+
+
+        /* --- aardbeving: heel het bord schudt --- */
+
+        function quake(pair) {
+
+            play(
+                pair.a,
+                [
+                    { transform: "translate(0, 0)" },
+                    { transform: "translate(-3px, 2px)" },
+                    { transform: "translate(3px, -2px)" },
+                    { transform: "translate(0, 0)" }
+                ],
+                { duration: 90, iterations: Infinity }
+            );
+
+            // het bord zelf schudt mee, bijgehouden bij sticker a
+            const shake = board.animate(
+                [
+                    { transform: "translate(0, 0) rotate(0deg)" },
+                    { transform: "translate(-4px, 3px) rotate(-.3deg)" },
+                    { transform: "translate(4px, -3px) rotate(.3deg)" },
+                    { transform: "translate(0, 0) rotate(0deg)" }
+                ],
+                { duration: 160, iterations: Infinity }
+            );
+
+            pair.a._anims.push(shake);
+
+            play(
+                pair.b,
+                [
+                    { transform: "translateY(0)" },
+                    { transform: "translateY(-14px)" },
+                    { transform: "translateY(0)" }
+                ],
+                { duration: 300, iterations: Infinity }
+            );
+
+        }
+
+
+
+        /* --- regenboog: ze veranderen van kleur --- */
+
+        function rainbow(pair) {
+
+            [pair.a, pair.b].forEach(function(el, i) {
+
+                play(
+                    el.firstChild,
+                    [
+                        { filter: "hue-rotate(0deg) saturate(2) drop-shadow(0 3px 4px rgba(0,0,0,.22))" },
+                        { filter: "hue-rotate(360deg) saturate(2) drop-shadow(0 3px 4px rgba(0,0,0,.22))" }
+                    ],
+                    { duration: 2000, iterations: Infinity, delay: i * 500 }
+                );
+
+                play(
+                    el,
+                    [
+                        { transform: "scale(1)" },
+                        { transform: "scale(1.05)" },
+                        { transform: "scale(1)" }
+                    ],
+                    { duration: 1000, iterations: Infinity }
+                );
+
+            });
+
+        }
+
+
+
+        /* --- in slaap vallen --- */
+
+        function sleep(pair) {
+
+            [pair.a, pair.b].forEach(function(el, i) {
+
+                play(
+                    el,
+                    [
+                        { transform: "rotate(0deg) scaleY(1)" },
+                        { transform: "rotate(" + (i ? -14 : 14) + "deg) scaleY(.97)" },
+                        { transform: "rotate(0deg) scaleY(1)" }
+                    ],
+                    { duration: 3600, iterations: Infinity, easing: "ease-in-out" }
+                );
+
+            });
+
+            every(pair.a, 900, function() {
+                floatUp(pick([pair.a, pair.b]), pick(["z", "Z", "zz"]));
+            });
+
+        }
+
+
+
+        /* --- magneten: ze botsen en stoten af --- */
+
+        function magnet(pair) {
+
+            const a = pair.a.getBoundingClientRect();
+            const b = pair.b.getBoundingClientRect();
+
+            const dx = (b.left + b.width / 2) - (a.left + a.width / 2);
+            const dy = (b.top + b.height / 2) - (a.top + a.height / 2);
+
+            const len = Math.hypot(dx, dy) || 1;
+
+            const ux = dx / len * 110;
+            const uy = dy / len * 110;
+
+            [[pair.a, -ux, -uy], [pair.b, ux, uy]].forEach(function(item) {
+
+                play(
+                    item[0],
+                    [
+                        { transform: "translate(0, 0)", offset: 0 },
+                        { transform: "translate(" + item[1] + "px, " + item[2] + "px)", offset: .3 },
+                        { transform: "translate(" + item[1] * .9 + "px, " + item[2] * .9 + "px)", offset: .55 },
+                        { transform: "translate(0, 0)", offset: .7 },
+                        { transform: "translate(" + item[1] * .1 + "px, " + item[2] * .1 + "px)", offset: .78 },
+                        { transform: "translate(0, 0)", offset: 1 }
+                    ],
+                    { duration: 1700, iterations: Infinity, easing: "ease-in-out" }
+                );
+
+            });
+
+            every(pair.a, 1700, function() {
+                setTimeout(function() { floatUp(pair.b, "boing"); }, 1150);
+            });
+
+        }
+
+
+
+        /* --- polonaise: achter elkaar over het bord --- */
+
+        function conga(pair) {
+
+            [pair.a, pair.b].forEach(function(el, i) {
+
+                play(
+                    el,
+                    [
+                        { transform: "translate(0, 0) rotate(-8deg)" },
+                        { transform: "translate(90px, -20px) rotate(8deg)" },
+                        { transform: "translate(180px, 0) rotate(-8deg)" },
+                        { transform: "translate(90px, 20px) rotate(8deg)" },
+                        { transform: "translate(0, 0) rotate(-8deg)" }
+                    ],
+                    { duration: 3000, iterations: Infinity, delay: i * 220 }
+                );
+
+            });
+
+            every(pair.a, 750, function() { floatUp(pair.a, pick(["la", "la la", "hey"])); });
+
+        }
+
+
+
+        /* =====================================
+           UIT ELKAAR HALEN
+           (als je een sticker weer vastneemt)
+        ===================================== */
+
+        function stopEffects(el) {
+
+            (el._anims || []).forEach(function(a) { a.cancel(); });
+
+            (el._timers || []).forEach(function(t) { clearInterval(t); });
+
+            el._anims = [];
+            el._timers = [];
+
+
+            // ook het varken-hobbelen stoppen
+            if (el.firstChild.getAnimations) {
+                el.firstChild.getAnimations().forEach(function(a) { a.cancel(); });
+            }
+
+
+            if (el._disco) {
+                el._disco = false;
+                stopDisco();
+            }
+
+        }
+
+
+        function separate(el) {
+
+            const partner = el._partner;
+
+            stopEffects(el);
+
+            el._partner = null;
+
+
+            if (partner) {
+
+                stopEffects(partner);
+
+                partner._partner = null;
+
+            }
+
+        }
+
+
+
+        /* =====================================
+           IETS DAT OMHOOG ZWEEFT
+           (noten, lachjes of mini-broodjes)
+        ===================================== */
+
+        function floatUp(el, text, imageSrc) {
+
+            const rect = board.getBoundingClientRect();
+            const r = el.getBoundingClientRect();
+
+            let item;
+
+            if (imageSrc) {
+
+                item = new Image();
+
+                item.src = imageSrc;
+
+                item.style.width = "54px";
+
+            } else {
+
+                item = document.createElement("span");
+
+                item.textContent = text;
+
+            }
+
+            item.className = "note";
+
+            item.style.left =
+                (r.left - rect.left + Math.random() * r.width) + "px";
+
+            item.style.top =
+                (r.top - rect.top + r.height * .2) + "px";
+
+            board.appendChild(item);
+
+
+            const drift = Math.random() * 80 - 40;
+
+            item.animate(
+                [
+                    { transform: "translate(0, 0) rotate(0deg)", opacity: 1 },
+                    { transform: "translate(" + drift + "px, -160px) rotate(" + drift + "deg)", opacity: 0 }
+                ],
+                { duration: 1600, easing: "ease-out" }
+            ).onfinish = function() { item.remove(); };
+
+        }
+
+
+        function pick(list) {
+            return list[Math.floor(Math.random() * list.length)];
+        }
+
+
+    </script>
+
+
+</body>
+
+</html>

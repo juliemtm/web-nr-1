@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="nl">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Weird Things in Gent</title>
+
+
+    <style>
+
+        /* =====================================
+           BASIS
+        ===================================== */
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+
+        html,
+        body {
+
+            width: 100%;
+            height: 100%;
+
+            overflow: hidden;
+
+        }
+
+
+        body {
+
+            /* de kleur verandert met het uur (zie script) */
+            background: #0808e8;
+
+            color: white;
+
+            font-family:
+                Georgia,
+                "Times New Roman",
+                serif;
+
+            user-select: none;
+            -webkit-user-select: none;
+
+            /* op gsm vegen in plaats van scrollen */
+            touch-action: none;
+
+        }
+
+
+        /* =====================================
+           HET SPOOR VAN FOTO'S
+        ===================================== */
+
+        .stage {
+
+            position: fixed;
+
+            inset: 0;
+
+            overflow: hidden;
+
+        }
+
+
+        .piece {
+
+            position: absolute;
+
+            background-size: cover;
+            background-position: center;
+            background-color: white;
+
+            /* midden van de foto op het pad */
+            transform: translate(-50%, -50%);
+
+        }
+
+
+        /* =====================================
+           DE TIJD IN DE HOEK
+        ===================================== */
+
+        .clock {
+
+            position: fixed;
+
+            right: 40px;
+            bottom: 26px;
+
+            z-index: 10;
+
+            font-size:
+                clamp(
+                    48px,
+                    9vw,
+                    130px
+                );
+
+            line-height: .85;
+
+            letter-spacing: -4px;
+
+            font-weight: bold;
+
+            font-variant-numeric: tabular-nums;
+
+            pointer-events: none;
+
+        }
+
+
+        /* =====================================
+           CAMERA (klein, gespiegeld)
+        ===================================== */
+
+        .camera {
+
+            position: fixed;
+
+            top: 30px;
+            right: 40px;
+
+            z-index: 10;
+
+            width: 140px;
+
+            aspect-ratio: 4 / 3;
+
+            object-fit: cover;
+
+            border: 2px solid white;
+
+            transform: scaleX(-1);
+
+            background: rgba(0, 0, 0, .2);
+
+            opacity: 0;
+
+            transition: opacity .6s ease;
+
+        }
+
+
+        .camera.on {
+
+            opacity: 1;
+
+        }
+
+
+        /* stipje: waar je hand is */
+        .handdot {
+
+            position: fixed;
+
+            z-index: 11;
+
+            width: 16px;
+            height: 16px;
+
+            margin: -8px 0 0 -8px;
+
+            border-radius: 50%;
+
+            background: white;
+
+            pointer-events: none;
+
+            opacity: 0;
+
+            transition: opacity .3s ease;
+
+        }
+
+
+        .handdot.on {
+
+            opacity: .8;
+
+        }
+
+
+        /* =====================================
+           KLEINE HINT (verdwijnt meteen)
+        ===================================== */
+
+        .hint {
+
+            position: fixed;
+
+            left: 50%;
+            bottom: 40px;
+
+            transform: translateX(-50%);
+
+            z-index: 10;
+
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+
+            font-size: 12px;
+
+            letter-spacing: 2px;
+
+            text-align: center;
+
+            pointer-events: none;
+
+            transition: opacity .6s ease;
+
+        }
+
+
+        .hint.hidden {
+
+            opacity: 0;
+
+        }
+
+
+        /* =====================================
+           PIJLTJE TERUG
+        ===================================== */
+
+        .back {
+
+            position: fixed;
+
+            left: 40px;
+            bottom: 35px;
+
+            z-index: 10;
+
+            color: white;
+
+            text-decoration: none;
+
+            font-family: Arial, Helvetica, sans-serif;
+
+            font-size: 26px;
+
+            line-height: 1;
+
+            transition: transform .3s ease;
+
+        }
+
+
+        .back:hover {
+
+            transform: translateX(-5px);
+
+        }
+
+
+        /* =====================================
+           GSM
+        ===================================== */
+
+        @media (max-width: 700px) {
+
+            .clock {
+                right: 22px;
+                bottom: 20px;
+                letter-spacing: -2px;
+            }
+
+            .camera {
+                top: 22px;
+                right: 22px;
+                width: 96px;
+            }
+
+            .back {
+                left: 22px;
+                bottom: 22px;
+            }
+
+            .hint {
+                bottom: auto;
+                top: 30px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+    <main
+        class="stage"
+        id="stage"
+    ></main>
+
+
+    <div
+        class="clock"
+        id="clock"
+    >00:00</div>
+
+
+    <video
+        class="camera"
+        id="video"
+        playsinline
+        muted
+    ></video>
+
+
+    <div
+        class="handdot"
+        id="handdot"
+    ></div>
+
+
+    <p
+        class="hint"
+        id="hint"
+    >
+        scroll of beweeg je hand
+    </p>
+
+
+    <a href="../home/index.html" class="back">←</a>
+
+
+
+    <script type="module">
+
+        import {
+            HandLandmarker,
+            FilesetResolver
+        } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+
+
+        /* =====================================
+           DE RARE DINGEN EN HUN UUR
+
+           Elke foto hoort bij een uur.
+           Pas gerust een uur aan.
+        ===================================== */
+
+        const finds = [
+{ time: "00:40", title: "Big Macs in het bakje", image: "../assets/images/bigmac-bakje.jpg" },
+            { time: "01:30", title: "De gebroken spiegel",       image: "../assets/images/spiegel-vlasmarkt.jpg" },
+            { time: "02:40", title: "De zilveren discoman",      image: "../assets/images/discobal-overpoort.jpg" },
+            { time: "03:15", title: "De volle vuilbak", image: "../assets/images/vuilbak-blandijn.jpg" },
+            { time: "06:10", title: "De verloren onderbroek", image: "../assets/images/onderbroek-stoep.jpg" },
+            { time: "07:15", title: "De kapotte fiets", image: "../assets/images/kapotte-fiets-parking.jpg" },
+            { time: "07:40", title: "Een heel brood",            image: "../assets/images/brood-sint-pieters.jpg" },
+            { time: "08:05", title: "Brood op de vuilbak", image: "../assets/images/brood-vuilbak.jpg" },
+            { time: "08:30", title: "De halve fiets",            image: "../assets/images/fiets-oude-houtlei.jpg" },
+            { time: "09:10", title: "Het platgetrapte broodje",  image: "../assets/images/broodje-rabot.jpg" },
+            { time: "09:30", title: "De oma's in de gym", image: "../assets/images/omas-gym.jpg" },
+            { time: "09:45", title: "De stofzuiger in stukken", image: "../assets/images/stofzuiger.jpg" },
+            { time: "10:05", title: "Het varken", image: "../assets/images/varken-ter-beken.jpg" },
+            { time: "10:15", title: "De robotpoetser",           image: "../assets/images/robot-kruidvat.jpg" },
+            { time: "10:20", title: "Stoelen op het dak", image: "../assets/images/stoelen-dak.jpg" },
+            { time: "10:40", title: "Fiets met een zak", image: "../assets/images/fiets-zak.jpg" },
+            { time: "11:05", title: "Het verloren kussen",       image: "../assets/images/groen-ding-rabot.jpg" },
+            { time: "11:30", title: "Fiets vol bellen", image: "../assets/images/fiets-bellen.jpg" },
+            { time: "12:15", title: "Boterhammen met kaas", image: "../assets/images/boterhammen-kaas.jpg" },
+            { time: "12:40", title: "De camionette met benen",   image: "../assets/images/camionette-benen.jpg" },
+            { time: "13:05", title: "Het fietskader", image: "../assets/images/fietskader.jpg" },
+            { time: "13:20", title: "Taartje op de vensterbank", image: "../assets/images/alexianenplein-1.jpg" },
+            { time: "13:35", title: "De oranje vrouw", image: "../assets/images/oranje-vrouw-wasbar.jpg" },
+            { time: "13:50", title: "Het oranje kegeltje",       image: "../assets/images/alexianenplein-2.jpg" },
+            { time: "14:00", title: "De gebreide paal", image: "../assets/images/gebreide-paal.jpg" },
+            { time: "14:20", title: "Onder de brug",             image: "../assets/images/brug-ledeberg.jpg" },
+            { time: "14:40", title: "Het groene water", image: "../assets/images/groen-water-gerechtsgebouw.jpg" },
+            { time: "15:10", title: "Het handje",                image: "../assets/images/handje-ledeberg.jpg" },
+            { time: "15:30", title: "Oh la la horeca", image: "../assets/images/bord-veldstraat.jpg" },
+            { time: "15:45", title: "Hinkelen op de muur", image: "../assets/images/hinkelpad-muur.jpg" },
+            { time: "16:05", title: "Eettafel op de stoep",      image: "../assets/images/eettafel-stalhof.jpg" },
+            { time: "16:20", title: "De doedelzakspeler", image: "../assets/images/doedelzak.jpg" },
+            { time: "16:40", title: "De verlaten tractor",       image: "../assets/images/tractor-uz.jpg" },
+            { time: "17:20", title: "Het draaiorgel", image: "../assets/images/draaiorgel-wintercircus.jpg" },
+            { time: "17:50", title: "De slijmvoet",              image: "../assets/images/slijmvoet-uz.jpg" },
+            { time: "18:20", title: "Jas verloren", image: "../assets/images/jas-verloren.jpg" },
+            { time: "18:45", title: "Gratis mee te nemen", image: "../assets/images/gratis-stoelen.jpg" },
+            { time: "19:05", title: "De gevallen plant", image: "../assets/images/plant-sint-niklaas.jpg" },
+            { time: "19:30", title: "De ingepakte vuilbak",      image: "../assets/images/vuilbak-voskenslaan.jpg" },
+            { time: "20:15", title: "De lichtwalvis", image: "../assets/images/lichtwalvis-plantentuin.jpg" },
+            { time: "20:45", title: "Reuzenberen op de bus",     image: "../assets/images/beren-bus.jpg" },
+            { time: "21:30", title: "De hond aan de kassa",      image: "../assets/images/hond-kermis.jpg" },
+            { time: "21:45", title: "Het lege rek", image: "../assets/images/leeg-rek-albertheijn.jpg" },
+            { time: "22:15", title: "Vrouw met een bord",        image: "../assets/images/vrouw-bord-uz.jpg" },
+            { time: "23:10", title: "De dino op de auto", image: "../assets/images/dino-auto-uz.jpg" }
+        ];
+
+
+        /* =====================================
+           INSTELLINGEN
+        ===================================== */
+
+        // hoeveel minuten één streepje scrollen is
+        const MINUTES_PER_SCROLL = .35;
+
+        // hoeveel minuten je hand verschuift per beweging
+        // over heel het beeld (van links naar rechts)
+        const MINUTES_PER_HAND_SWEEP = 300;
+
+        const DAY = 24 * 60;
+
+
+        // grootte van de foto's in het spoor (breedte in pixels)
+        const SMALLEST = 25;
+        const BIGGEST = 260;
+
+        // hoe dicht de foto's op elkaar liggen (kleiner = dichter)
+        const SPACING = .22;
+
+        // hoeveel pixels het pad verder gaat per streepje scrollen
+        const PATH_PER_SCROLL = 1.4;
+
+        // hoeveel foto's er maximaal liggen (de oudste verdwijnen)
+        const MAX_PIECES = 700;
+
+        // hand: hoe groot je hand in beeld is (0 tot 1)
+        const FAR_HAND = 0.08;
+        const NEAR_HAND = 0.32;
+
+
+        // uren omzetten naar minuten en sorteren
+        finds.forEach(function(find) {
+
+            const parts = find.time.split(":");
+
+            find.minutes = Number(parts[0]) * 60 + Number(parts[1]);
+
+        });
+
+        finds.sort(function(a, b) { return a.minutes - b.minutes; });
+
+
+        // foto's alvast inladen
+        finds.forEach(function(find) {
+
+            const img = new Image();
+
+            img.src = find.image;
+
+        });
+
+
+        const stage = document.getElementById("stage");
+        const clockEl = document.getElementById("clock");
+        const hint = document.getElementById("hint");
+
+
+
+        /* =====================================
+           DE KLOK
+           begint op het echte uur van nu
+        ===================================== */
+
+        const now = new Date();
+
+        let clock = now.getHours() * 60 + now.getMinutes();
+
+
+
+        // welke foto hoort bij dit uur?
+        // (de laatste foto waarvan het uur al voorbij is)
+        function findAt(minutes) {
+
+            let current = finds[finds.length - 1];
+
+            for (const find of finds) {
+
+                if (find.minutes <= minutes) {
+                    current = find;
+                }
+
+            }
+
+            return current;
+
+        }
+
+
+
+        /* =====================================
+           LUCHT: 's nachts wordt het blauw donkerder
+        ===================================== */
+
+        function skyColor(minutes) {
+
+            const hour = minutes / 60;
+
+            // 0 = midden van de dag, 1 = midden van de nacht
+            const night =
+                (Math.cos((hour - 13) / 24 * Math.PI * 2) * -1 + 1) / 2;
+
+            const mix = function(day, dark) {
+                return Math.round(day + (dark - day) * night * .85);
+            };
+
+            return "rgb(" + mix(8, 2) + ", " + mix(8, 2) + ", " + mix(232, 70) + ")";
+
+        }
+
+
+
+        /* =====================================
+           TONEN
+        ===================================== */
+
+        function show() {
+
+            const m = Math.floor(clock);
+
+            const hours = String(Math.floor(m / 60)).padStart(2, "0");
+            const minutes = String(m % 60).padStart(2, "0");
+
+            clockEl.textContent = hours + ":" + minutes;
+
+            document.body.style.background = skyColor(clock);
+
+        }
+
+
+
+        /* =====================================
+           EEN FOTO NEERLEGGEN
+           altijd de foto van het uur van nu
+        ===================================== */
+
+        function addPiece(x, y, size) {
+
+            const find = findAt(clock);
+
+            const el = document.createElement("div");
+
+            el.className = "piece";
+
+            el.style.left = x + "px";
+            el.style.top = y + "px";
+
+            el.style.width = size + "px";
+            el.style.height = size * 1.25 + "px";
+
+            el.style.backgroundImage = 'url("' + find.image + '")';
+
+            stage.appendChild(el);
+
+
+            // foto "popt" open
+            el.animate(
+                [
+                    { transform: "translate(-50%, -50%) scale(0)" },
+                    { transform: "translate(-50%, -50%) scale(1)" }
+                ],
+                {
+                    duration: 300,
+                    easing: "cubic-bezier(.2, .8, .2, 1)"
+                }
+            );
+
+
+            // te veel foto's? de oudste verdwijnt
+            if (stage.children.length > MAX_PIECES) {
+                stage.firstElementChild.remove();
+            }
+
+        }
+
+
+
+        /* =====================================
+           EEN SPOOR TREKKEN
+           van het vorige punt naar het nieuwe,
+           met tussenin genoeg foto's
+        ===================================== */
+
+        function makeTrail() {
+
+            return { x: null, y: null };
+
+        }
+
+
+        function trailTo(trail, x, y, size) {
+
+            if (trail.x === null) {
+
+                trail.x = x;
+                trail.y = y;
+
+                addPiece(x, y, size);
+
+                return;
+
+            }
+
+            const moved = Math.hypot(x - trail.x, y - trail.y);
+
+            const gap = Math.max(4, size * SPACING);
+
+            if (moved < gap) return;
+
+            const count = Math.min(14, Math.floor(moved / gap));
+
+            for (let i = 1; i <= count; i++) {
+
+                const t = i / count;
+
+                addPiece(
+                    trail.x + (x - trail.x) * t,
+                    trail.y + (y - trail.y) * t,
+                    size
+                );
+
+            }
+
+            trail.x = x;
+            trail.y = y;
+
+        }
+
+
+
+        /* =====================================
+           SCROLLEN: EEN WILLEKEURIG PAD
+           Het pad zwiert over heel het scherm,
+           de foto's worden groot en weer klein.
+        ===================================== */
+
+        const walker = {
+            x: window.innerWidth * .3,
+            y: window.innerHeight * .5,
+            angle: Math.random() * Math.PI * 2,
+            travelled: 0,
+            trail: makeTrail()
+        };
+
+
+        function walkerSize() {
+
+            // golf van groot naar klein, met een beetje toeval
+            const wave =
+                (Math.sin(walker.travelled / 420) + 1) / 2;
+
+            const wobble =
+                (Math.sin(walker.travelled / 97) + 1) / 2;
+
+            const t = Math.min(1, wave * .85 + wobble * .15);
+
+            return SMALLEST + t * (BIGGEST - SMALLEST);
+
+        }
+
+
+        function walk(distance) {
+
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+
+            const step = 6;
+
+            let left = Math.abs(distance);
+
+            while (left > 0) {
+
+                const d = Math.min(step, left);
+
+                left -= d;
+
+
+                // zachte bochten, soms een scherpe draai
+                walker.angle += (Math.random() - .5) * .35;
+
+                if (Math.random() < .006) {
+                    walker.angle += (Math.random() < .5 ? -1 : 1) * (Math.PI / 2 + Math.random());
+                }
+
+
+                walker.x += Math.cos(walker.angle) * d;
+                walker.y += Math.sin(walker.angle) * d;
+
+
+                // terugkaatsen tegen de rand
+                const margin = 30;
+
+                if (walker.x < margin || walker.x > w - margin) {
+                    walker.angle = Math.PI - walker.angle;
+                    walker.x = Math.max(margin, Math.min(w - margin, walker.x));
+                }
+
+                if (walker.y < margin || walker.y > h - margin) {
+                    walker.angle = -walker.angle;
+                    walker.y = Math.max(margin, Math.min(h - margin, walker.y));
+                }
+
+
+                walker.travelled += d;
+
+                trailTo(walker.trail, walker.x, walker.y, walkerSize());
+
+            }
+
+        }
+
+
+
+        // tijd verschuiven, en rond middernacht gewoon doorlopen
+        function addMinutes(amount) {
+
+            clock = ((clock + amount) % DAY + DAY) % DAY;
+
+            hint.classList.add("hidden");
+
+            show();
+
+        }
+
+
+        show();
+
+
+
+        /* =====================================
+           SCROLLEN
+        ===================================== */
+
+        window.addEventListener(
+            "wheel",
+            function(event) {
+
+                event.preventDefault();
+
+                addMinutes(event.deltaY * MINUTES_PER_SCROLL);
+
+                walk(event.deltaY * PATH_PER_SCROLL);
+
+            },
+            { passive: false }
+        );
+
+
+        // pijltjestoetsen
+        window.addEventListener("keydown", function(event) {
+
+            if (event.key === "ArrowRight" || event.key === "ArrowDown") { addMinutes(15); walk(60); }
+            if (event.key === "ArrowLeft" || event.key === "ArrowUp") { addMinutes(-15); walk(60); }
+
+        });
+
+
+        // gsm: vegen
+        let touchY = null;
+
+        window.addEventListener("touchstart", function(event) {
+            touchY = event.touches[0].clientY;
+        });
+
+        window.addEventListener("touchmove", function(event) {
+
+            if (touchY === null) return;
+
+            const y = event.touches[0].clientY;
+
+            addMinutes((touchY - y) * MINUTES_PER_SCROLL * 1.5);
+
+            walk((touchY - y) * PATH_PER_SCROLL * 1.5);
+
+            touchY = y;
+
+        });
+
+
+
+        /* =====================================
+           HANDEN
+           Je hand naar rechts = de tijd gaat vooruit,
+           naar links = terug in de tijd.
+        ===================================== */
+
+        const video = document.getElementById("video");
+        const handdot = document.getElementById("handdot");
+
+        let lastHandX = null;
+
+        // het spoor van je hand
+        const handTrail = makeTrail();
+
+        let handSize = 80;
+
+
+        function dist(a, b) {
+            return Math.hypot(a.x - b.x, a.y - b.y);
+        }
+
+        // groot in beeld = dicht bij de camera = grote foto's
+        function sizeFromHand(landmarks) {
+
+            const palm = Math.max(
+                dist(landmarks[0], landmarks[9]),
+                dist(landmarks[5], landmarks[17])
+            );
+
+            let t = (palm - FAR_HAND) / (NEAR_HAND - FAR_HAND);
+
+            t = Math.max(0, Math.min(1, t));
+
+            return SMALLEST + t * (BIGGEST - SMALLEST);
+
+        }
+
+
+        async function startHands() {
+
+            try {
+
+                const vision = await FilesetResolver.forVisionTasks(
+                    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+                );
+
+                const landmarker = await HandLandmarker.createFromOptions(vision, {
+                    baseOptions: {
+                        modelAssetPath:
+                            "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+                        delegate: "GPU"
+                    },
+                    runningMode: "VIDEO",
+                    numHands: 1
+                });
+
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: 640, height: 480 }
+                });
+
+                video.srcObject = stream;
+
+                await video.play();
+
+                video.classList.add("on");
+
+
+                let lastVideoTime = -1;
+
+                let smoothX = null;
+
+                let smoothY = null;
+
+
+                function loop() {
+
+                    if (video.currentTime !== lastVideoTime) {
+
+                        lastVideoTime = video.currentTime;
+
+                        const result =
+                            landmarker.detectForVideo(video, performance.now());
+
+
+                        if (result.landmarks && result.landmarks.length > 0) {
+
+                            // midden van je hand, gespiegeld
+                            const landmarks = result.landmarks[0];
+
+                            const point = landmarks[9];
+
+                            const x = 1 - point.x;
+                            const y = point.y;
+
+                            const firstTime = smoothX === null;
+
+                            smoothX = firstTime ? x : smoothX + (x - smoothX) * .4;
+
+                            smoothY = firstTime ? y : smoothY + (y - smoothY) * .4;
+
+
+                            // foto's volgen je hand:
+                            // dichterbij = groter, verder = kleiner
+                            const target = sizeFromHand(landmarks);
+
+                            handSize = firstTime ? target : handSize + (target - handSize) * .2;
+
+                            trailTo(
+                                handTrail,
+                                smoothX * window.innerWidth,
+                                smoothY * window.innerHeight,
+                                handSize
+                            );
+
+
+                            // hoeveel is je hand verschoven?
+                            if (lastHandX !== null) {
+
+                                const moved = smoothX - lastHandX;
+
+                                // klein trillen negeren
+                                if (Math.abs(moved) > .002) {
+                                    addMinutes(moved * MINUTES_PER_HAND_SWEEP);
+                                }
+
+                            }
+
+                            lastHandX = smoothX;
+
+                        } else {
+
+                            lastHandX = null;
+
+                            smoothX = null;
+
+                            smoothY = null;
+
+                            // hand weg: het spoor begint straks opnieuw
+                            handTrail.x = null;
+                            handTrail.y = null;
+
+                        }
+
+                    }
+
+                    requestAnimationFrame(loop);
+
+                }
+
+
+                loop();
+
+            } catch (error) {
+
+                // geen camera: dan gewoon scrollen
+                console.warn("camera niet beschikbaar", error);
+
+                video.style.display = "none";
+
+            }
+
+        }
+
+
+        startHands();
+
+
+    </script>
+
+
+</body>
+
+</html>
