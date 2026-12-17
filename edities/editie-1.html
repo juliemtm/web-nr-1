@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="nl">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Weird Things in Gent</title>
+
+
+    <!-- rare lettertypes -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;900&family=Abril+Fatface&family=Space+Mono&family=Bodoni+Moda:ital@1&family=Rubik+Mono+One&family=Nosifer&family=Creepster&family=Monoton&family=Bungee+Shade&family=Rubik+Glitch&family=Rubik+Wet+Paint&family=Eater&family=UnifrakturMaguntia&family=Major+Mono+Display&family=Fascinate&family=Shrikhand&family=Pinyon+Script&family=Syne+Mono&family=Climate+Crisis&family=Rampart+One&display=swap"
+    >
+
+
+    <style>
+
+        /* =====================================
+           BASIS
+        ===================================== */
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+
+        html,
+        body {
+
+            width: 100%;
+            height: 100%;
+
+            overflow: hidden;
+
+        }
+
+
+        body {
+
+            background: #0808e8;
+
+            color: white;
+
+            font-family:
+                Georgia,
+                "Times New Roman",
+                serif;
+
+            user-select: none;
+            -webkit-user-select: none;
+
+            transition:
+                background-color .5s ease,
+                color .5s ease;
+
+        }
+
+
+        /* omgekeerd: wit met blauw */
+        body.inverted {
+
+            background: white;
+
+            color: #0808e8;
+
+        }
+
+
+        /* =====================================
+           HET WOORD
+        ===================================== */
+
+        .stage {
+
+            position: fixed;
+
+            inset: 0;
+
+            display: flex;
+
+            align-items: center;
+            justify-content: center;
+
+        }
+
+
+        /* slijm: alles wat dicht bij elkaar komt plakt samen */
+        .stage.slime {
+
+            filter: url(#slime);
+
+        }
+
+
+        .word {
+
+            position: relative;
+
+            font-size:
+                clamp(
+                    90px,
+                    22vw,
+                    320px
+                );
+
+            line-height: 1;
+
+            white-space: nowrap;
+
+            cursor: pointer;
+
+            transition: transform .6s cubic-bezier(.2, .8, .2, 1);
+
+        }
+
+
+        .word span {
+
+            display: inline-block;
+
+            transform-origin: 50% 0%;
+
+        }
+
+
+        /* druppels en kopietjes */
+        .drop {
+
+            position: absolute;
+
+            border-radius: 50%;
+
+            background: currentColor;
+
+            pointer-events: none;
+
+        }
+
+
+        .copy {
+
+            position: fixed;
+
+            transform: translate(-50%, -50%);
+
+            pointer-events: none;
+
+            white-space: nowrap;
+
+        }
+
+
+        /* =====================================
+           PIJLTJE TERUG
+        ===================================== */
+
+        .back {
+
+            position: fixed;
+
+            left: 40px;
+            bottom: 35px;
+
+            z-index: 10;
+
+            color: inherit;
+
+            text-decoration: none;
+
+            font-family: Arial, Helvetica, sans-serif;
+
+            font-size: 26px;
+
+            line-height: 1;
+
+            transition: transform .3s ease;
+
+        }
+
+
+        .back:hover {
+
+            transform: translateX(-5px);
+
+        }
+
+
+        @media (max-width: 700px) {
+
+            .back {
+                left: 22px;
+                bottom: 22px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+    <!-- slijmfilter: wazig maken en dan scherp afsnijden -->
+    <svg width="0" height="0" style="position: absolute;">
+        <defs>
+            <filter id="slime">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur" />
+                <feColorMatrix
+                    in="blur"
+                    mode="matrix"
+                    values="1 0 0 0 0
+                            0 1 0 0 0
+                            0 0 1 0 0
+                            0 0 0 18 -6"
+                />
+            </filter>
+        </defs>
+    </svg>
+
+
+    <main
+        class="stage"
+        id="stage"
+    >
+        <div
+            class="word"
+            id="word"
+        ><span>w</span><span>e</span><span>i</span><span>r</span><span>d</span></div>
+    </main>
+
+
+    <a href="../home/index.html" class="back">←</a>
+
+
+
+    <script>
+
+        /* =====================================
+           KLIK OP WEIRD
+           Elke klik gebeurt er iets anders.
+           Pas gerust een effect aan of voeg er een toe.
+        ===================================== */
+
+        const FONTS = [
+            "Georgia",
+            "Inter Tight",
+            "Abril Fatface",
+            "Space Mono",
+            "Bodoni Moda",
+            "Rubik Mono One",
+            "Nosifer",
+            "Creepster",
+            "Monoton",
+            "Bungee Shade",
+            "Rubik Glitch",
+            "Rubik Wet Paint",
+            "Eater",
+            "UnifrakturMaguntia",
+            "Major Mono Display",
+            "Fascinate",
+            "Shrikhand",
+            "Pinyon Script",
+            "Syne Mono",
+            "Climate Crisis",
+            "Rampart One",
+            "Courier New",
+            "Impact"
+        ];
+
+
+        const stage = document.getElementById("stage");
+        const word = document.getElementById("word");
+        const letters = Array.from(word.children);
+
+        const ORIGINAL = "weird";
+
+
+        const random = function(min, max) {
+            return min + Math.random() * (max - min);
+        };
+
+        const pick = function(list) {
+            return list[Math.floor(Math.random() * list.length)];
+        };
+
+        const wait = function(ms) {
+            return new Promise(function(resolve) { setTimeout(resolve, ms); });
+        };
+
+
+        function setFont(el, current) {
+
+            let font = pick(FONTS);
+
+            while (font === current) font = pick(FONTS);
+
+            el.style.fontFamily = '"' + font + '", Georgia, serif';
+
+            return font;
+
+        }
+
+
+        let wordFont = "Georgia";
+
+
+        // alles wat een effect achterlaat weer opruimen
+        function reset() {
+
+            stage.classList.remove("slime");
+
+            document.body.classList.remove("inverted");
+
+            word.style.transform = "";
+
+            letters.forEach(function(letter, i) {
+                letter.style.fontFamily = "";
+                letter.style.transform = "";
+                letter.style.opacity = "";
+                letter.textContent = ORIGINAL[i];
+            });
+
+        }
+
+
+        // iets animeren en wachten tot het klaar is
+        function move(el, frames, options) {
+            return el.animate(frames, options).finished;
+        }
+
+
+
+        /* =====================================
+           DE EFFECTEN
+        ===================================== */
+
+        const EFFECTS = [
+
+
+            // 1. ander lettertype
+            async function font() {
+
+                wordFont = setFont(word, wordFont);
+
+                await move(word, [
+                    { transform: "scale(.85)" },
+                    { transform: "scale(1.06)" },
+                    { transform: "scale(1)" }
+                ], { duration: 450, easing: "ease-out" });
+
+            },
+
+
+            // 2. elke letter een ander lettertype
+            async function mixedFonts() {
+
+                letters.forEach(function(letter) { setFont(letter); });
+
+                await Promise.all(letters.map(function(letter, i) {
+                    return move(letter, [
+                        { transform: "translateY(-20px)", opacity: 0 },
+                        { transform: "translateY(0)", opacity: 1 }
+                    ], { duration: 400, delay: i * 70, easing: "ease-out", fill: "backwards" });
+                }));
+
+            },
+
+
+            // 3. slijm: de letters druipen
+            async function drip() {
+
+                stage.classList.add("slime");
+
+                const drops = [];
+
+                letters.forEach(function(letter) {
+
+                    const count = 1 + Math.floor(Math.random() * 3);
+
+                    for (let i = 0; i < count; i++) {
+
+                        const drop = document.createElement("div");
+
+                        drop.className = "drop";
+
+                        const size = random(14, 34);
+
+                        drop.style.width = size + "px";
+                        drop.style.height = size + "px";
+
+                        drop.style.left =
+                            letter.offsetLeft + random(.2, .8) * letter.offsetWidth - size / 2 + "px";
+
+                        drop.style.top = word.offsetHeight * .72 + "px";
+
+                        word.appendChild(drop);
+
+                        drops.push(drop);
+
+                        drop.animate([
+                            { transform: "translateY(0) scale(.4, .4)" },
+                            { transform: "translateY(30px) scale(.8, 1.6)", offset: .3 },
+                            { transform: "translateY(" + random(250, 600) + "px) scale(.6, 2.4)" }
+                        ], {
+                            duration: random(1400, 2600),
+                            delay: random(0, 700),
+                            easing: "cubic-bezier(.6, 0, .9, .6)",
+                            fill: "both"
+                        });
+
+                    }
+
+                });
+
+                await Promise.all(letters.map(function(letter) {
+                    return move(letter, [
+                        { transform: "scaleY(1)" },
+                        { transform: "scaleY(" + random(1.2, 1.6) + ")" },
+                        { transform: "scaleY(1)" }
+                    ], { duration: 2400, easing: "ease-in-out" });
+                }));
+
+                await wait(900);
+
+                drops.forEach(function(drop) { drop.remove(); });
+
+                stage.classList.remove("slime");
+
+            },
+
+
+            // 4. slijm: het woord trekt uit elkaar en plakt terug
+            async function split() {
+
+                stage.classList.add("slime");
+
+                const middle = (letters.length - 1) / 2;
+
+                await Promise.all(letters.map(function(letter, i) {
+
+                    const side = i - middle;
+
+                    return move(letter, [
+                        { transform: "translate(0, 0)" },
+                        {
+                            transform:
+                                "translate(" + side * random(35, 70) + "px, " + random(-50, 50) + "px) " +
+                                "scale(" + random(.8, 1.2) + ", " + random(.8, 1.3) + ")",
+                            offset: .45
+                        },
+                        { transform: "translate(0, 0)" }
+                    ], { duration: 2600, easing: "cubic-bezier(.5, 0, .2, 1)" });
+
+                }));
+
+                stage.classList.remove("slime");
+
+            },
+
+
+            // 5. slijm: het woord smelt weg en komt terug
+            async function melt() {
+
+                stage.classList.add("slime");
+
+                await Promise.all(letters.map(function(letter, i) {
+                    return move(letter, [
+                        { transform: "translateY(0) scale(1, 1)", opacity: 1 },
+                        { transform: "translateY(40vh) scale(1.6, .15)", opacity: 1, offset: .55 },
+                        { transform: "translateY(40vh) scale(1.6, .15)", opacity: 0, offset: .7 },
+                        { transform: "translateY(-30vh) scale(1, 1)", opacity: 0, offset: .71 },
+                        { transform: "translateY(0) scale(1, 1)", opacity: 1 }
+                    ], { duration: 2800, delay: i * 120, easing: "ease-in-out" });
+                }));
+
+                stage.classList.remove("slime");
+
+            },
+
+
+            // 6. de letters vliegen weg en komen terug
+            async function explode() {
+
+                await Promise.all(letters.map(function(letter) {
+                    return move(letter, [
+                        { transform: "translate(0, 0) rotate(0)" },
+                        {
+                            transform:
+                                "translate(" + random(-45, 45) + "vw, " + random(-40, 40) + "vh) " +
+                                "rotate(" + random(-540, 540) + "deg) scale(" + random(.3, 2) + ")",
+                            offset: .4
+                        },
+                        {
+                            transform:
+                                "translate(" + random(-45, 45) + "vw, " + random(-40, 40) + "vh) " +
+                                "rotate(" + random(-540, 540) + "deg)",
+                            offset: .6
+                        },
+                        { transform: "translate(0, 0) rotate(0)" }
+                    ], { duration: 2000, easing: "cubic-bezier(.6, 0, .2, 1)" });
+                }));
+
+            },
+
+
+            // 7. de letters door elkaar: driew, wried ...
+            async function shuffle() {
+
+                const order = ORIGINAL.split("");
+
+                do {
+                    order.sort(function() { return Math.random() - .5; });
+                } while (order.join("") === ORIGINAL);
+
+                letters.forEach(function(letter, i) {
+                    letter.textContent = order[i];
+                });
+
+                await Promise.all(letters.map(function(letter, i) {
+                    return move(letter, [
+                        { transform: "rotateY(90deg)" },
+                        { transform: "rotateY(0)" }
+                    ], { duration: 350, delay: i * 60, fill: "backwards" });
+                }));
+
+            },
+
+
+            // 8. ondersteboven of gespiegeld
+            async function upsideDown() {
+
+                word.style.transform = pick([
+                    "rotate(180deg)",
+                    "scaleX(-1)",
+                    "scaleY(-1)"
+                ]);
+
+                await wait(600);
+
+            },
+
+
+            // 9. pudding: het woord wiebelt
+            async function jelly() {
+
+                await move(word, [
+                    { transform: "scale(1, 1)" },
+                    { transform: "scale(1.3, .7)" },
+                    { transform: "scale(.75, 1.3)" },
+                    { transform: "scale(1.15, .85)" },
+                    { transform: "scale(.95, 1.05)" },
+                    { transform: "scale(1.03, .97)" },
+                    { transform: "scale(1, 1)" }
+                ], { duration: 1200, easing: "ease-out" });
+
+            },
+
+
+            // 10. overal weird
+            async function multiply() {
+
+                const copies = [];
+
+                for (let i = 0; i < 40; i++) {
+
+                    const copy = document.createElement("div");
+
+                    copy.className = "copy";
+
+                    copy.textContent = "weird";
+
+                    copy.style.left = random(0, 100) + "vw";
+                    copy.style.top = random(0, 100) + "vh";
+
+                    copy.style.fontSize = random(14, 90) + "px";
+
+                    copy.style.fontFamily = '"' + pick(FONTS) + '", Georgia, serif';
+
+                    document.body.appendChild(copy);
+
+                    copies.push(copy);
+
+                    copy.animate([
+                        { transform: "translate(-50%, -50%) scale(0) rotate(0)", opacity: 1 },
+                        { transform: "translate(-50%, -50%) scale(1) rotate(" + random(-30, 30) + "deg)", opacity: 1, offset: .2 },
+                        { transform: "translate(-50%, -50%) scale(1) rotate(" + random(-30, 30) + "deg)", opacity: 1, offset: .8 },
+                        { transform: "translate(-50%, -50%) scale(0)", opacity: 0 }
+                    ], { duration: 2400, delay: i * 25, fill: "both" });
+
+                }
+
+                await wait(3500);
+
+                copies.forEach(function(copy) { copy.remove(); });
+
+            },
+
+
+            // 11. omgekeerde kleuren
+            async function invert() {
+
+                document.body.classList.add("inverted");
+
+                await wait(500);
+
+            },
+
+
+            // 12. weird loopt weg
+            async function runAway() {
+
+                word.style.transform =
+                    "translate(" + random(-30, 30) + "vw, " + random(-30, 30) + "vh) " +
+                    "scale(" + random(.3, .7) + ") rotate(" + random(-25, 25) + "deg)";
+
+                await wait(700);
+
+            },
+
+
+            // 13. elke letter draait rond
+            async function spin() {
+
+                await Promise.all(letters.map(function(letter, i) {
+                    return move(letter, [
+                        { transform: "rotate(0)", transformOrigin: "50% 50%" },
+                        { transform: "rotate(" + (i % 2 ? -360 : 360) + "deg)", transformOrigin: "50% 50%" }
+                    ], { duration: 1100, delay: i * 90, easing: "cubic-bezier(.6, 0, .2, 1)" });
+                }));
+
+            },
+
+
+            // 14. uitgerekt
+            async function stretch() {
+
+                await move(word, [
+                    { transform: "scale(1, 1)" },
+                    { transform: "scale(2.6, .25)", offset: .4 },
+                    { transform: "scale(.3, 3)", offset: .7 },
+                    { transform: "scale(1, 1)" }
+                ], { duration: 1600, easing: "ease-in-out" });
+
+            },
+
+
+            // 15. de letters verdwijnen een voor een
+            async function vanish() {
+
+                const order = letters.slice().sort(function() { return Math.random() - .5; });
+
+                for (const letter of order) {
+                    letter.style.opacity = 0;
+                    await wait(220);
+                }
+
+                await wait(500);
+
+                for (const letter of order) {
+                    letter.style.opacity = "";
+                    await wait(120);
+                }
+
+            },
+
+
+            // 16. weird wordt heel even reusachtig
+            async function giant() {
+
+                await move(word, [
+                    { transform: "scale(1)" },
+                    { transform: "scale(9)", offset: .5 },
+                    { transform: "scale(1)" }
+                ], { duration: 1600, easing: "cubic-bezier(.7, 0, .3, 1)" });
+
+            },
+
+
+            // 17. de letters springen op en neer
+            async function bounce() {
+
+                await Promise.all(letters.map(function(letter, i) {
+                    return move(letter, [
+                        { transform: "translateY(0)" },
+                        { transform: "translateY(-80px) scale(1, 1.1)", offset: .3 },
+                        { transform: "translateY(0) scale(1.2, .8)", offset: .55 },
+                        { transform: "translateY(-25px)", offset: .75 },
+                        { transform: "translateY(0)" }
+                    ], { duration: 900, delay: i * 80, easing: "ease-in-out" });
+                }));
+
+            },
+
+
+            // 18. slijm: de letters zakken samen tot één klodder
+            async function blob() {
+
+                stage.classList.add("slime");
+
+                const middle = (letters.length - 1) / 2;
+
+                await Promise.all(letters.map(function(letter, i) {
+
+                    const toCenter = (middle - i) * letter.offsetWidth;
+
+                    return move(letter, [
+                        { transform: "translate(0, 0) scale(1)" },
+                        { transform: "translate(" + toCenter + "px, 20px) scale(.9, .6)", offset: .4 },
+                        { transform: "translate(" + toCenter + "px, 20px) scale(1.1, .5)", offset: .6 },
+                        { transform: "translate(0, 0) scale(1)" }
+                    ], { duration: 2600, easing: "cubic-bezier(.5, 0, .2, 1)" });
+
+                }));
+
+                stage.classList.remove("slime");
+
+            }
+
+        ];
+
+
+
+        /* =====================================
+           KLIKKEN
+           De effecten komen in een willekeurige volgorde,
+           nooit twee keer hetzelfde na elkaar.
+        ===================================== */
+
+        let bag = [];
+
+        let last = null;
+
+        let busy = false;
+
+
+        function nextEffect() {
+
+            if (bag.length === 0) {
+
+                bag = EFFECTS.slice().sort(function() { return Math.random() - .5; });
+
+                if (bag[0] === last) bag.push(bag.shift());
+
+            }
+
+            last = bag.shift();
+
+            return last;
+
+        }
+
+
+        word.addEventListener("click", async function() {
+
+            if (busy) return;
+
+            busy = true;
+
+            reset();
+
+            try {
+                await nextEffect()();
+            } finally {
+                busy = false;
+            }
+
+        });
+
+    </script>
+
+
+</body>
+
+</html>
